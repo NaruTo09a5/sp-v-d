@@ -211,6 +211,23 @@ public class BedController {
     public Map<String, Object> updateBed(@RequestBody Bed bed){
         Map<String, Object> result = new HashMap<>();
         try {
+            // 处理老人换床位的情况
+            if (bed.getResidentId() != null) {
+                // 查找该老人当前所在的床位
+                LambdaQueryWrapper<Bed> oldBedWrapper = new LambdaQueryWrapper<>();
+                oldBedWrapper.eq(Bed::getResidentId, bed.getResidentId());
+                oldBedWrapper.ne(Bed::getId, bed.getId()); // 排除当前要更新的床位
+                Bed oldBed = this.bedService.getOne(oldBedWrapper);
+                
+                // 如果该老人已经在其他床位，将原来的床位设置为空闲
+                if (oldBed != null) {
+                    oldBed.setStatus(0); // 0表示空闲
+                    oldBed.setResidentId(null); // 清空住户ID
+                    this.bedService.updateById(oldBed);
+                }
+            }
+            
+            // 更新新床位信息
             boolean success = this.bedService.updateById(bed);
             result.put("success", success);
             if (success) {
