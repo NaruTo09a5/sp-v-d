@@ -172,9 +172,46 @@ public class BedController {
     }
     
     @PostMapping
-    public Map<String, Object> addBed(@RequestBody Bed bed){
+    public Map<String, Object> addBed(@RequestBody Map<String, Object> bedData){
         Map<String, Object> result = new HashMap<>();
         try {
+            // 1. 创建Bed对象
+            Bed bed = new Bed();
+            bed.setBedNumber((String) bedData.get("bedNumber"));
+            bed.setRoomId((Integer) bedData.get("roomId"));
+            bed.setStatus((Integer) bedData.get("status"));
+            
+            // 2. 处理居民信息
+            if (bed.getStatus() == 1) {
+                // 床位已占用，创建居民信息
+                Resident resident = new Resident();
+                resident.setName((String) bedData.get("residentName"));
+                resident.setPhone((String) bedData.get("residentPhone"));
+                
+                // 处理入住和离院时间
+                if (bedData.get("checkInDate") != null) {
+                    // 转换日期格式
+                    String checkInDateStr = (String) bedData.get("checkInDate");
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                    resident.setEntryDate(sdf.parse(checkInDateStr));
+                }
+                if (bedData.get("checkOutDate") != null) {
+                    String checkOutDateStr = (String) bedData.get("checkOutDate");
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                    resident.setExitDate(sdf.parse(checkOutDateStr));
+                }
+                
+                // 设置居民状态
+                resident.setStatus("入住");
+                
+                // 保存居民信息
+                residentService.save(resident);
+                
+                // 关联居民ID到床位
+                bed.setResidentId(resident.getId());
+            }
+            
+            // 3. 保存床位信息
             boolean success = this.bedService.save(bed);
             result.put("success", success);
             if (success) {
@@ -185,6 +222,7 @@ public class BedController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "添加床位失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }
@@ -208,9 +246,80 @@ public class BedController {
     }
     
     @PutMapping
-    public Map<String, Object> updateBed(@RequestBody Bed bed){
+    public Map<String, Object> updateBed(@RequestBody Map<String, Object> bedData){
         Map<String, Object> result = new HashMap<>();
         try {
+            // 1. 获取Bed对象
+            Integer bedId = (Integer) bedData.get("id");
+            if (bedId == null) {
+                result.put("success", false);
+                result.put("message", "更新床位失败：ID不能为空");
+                return result;
+            }
+            Bed bed = bedService.getById(bedId);
+            if (bed == null) {
+                result.put("success", false);
+                result.put("message", "更新床位失败：床位不存在");
+                return result;
+            }
+            
+            // 2. 更新床位基本信息
+            bed.setBedNumber((String) bedData.get("bedNumber"));
+            bed.setRoomId((Integer) bedData.get("roomId"));
+            bed.setStatus((Integer) bedData.get("status"));
+            
+            // 3. 处理居民信息
+            Integer newStatus = (Integer) bedData.get("status");
+            if (newStatus == 1) {
+                // 床位已占用
+                Integer residentId = bed.getResidentId();
+                Resident resident;
+                
+                if (residentId != null) {
+                    // 更新现有居民信息
+                    resident = residentService.getById(residentId);
+                    if (resident == null) {
+                        // 居民不存在，创建新的
+                        resident = new Resident();
+                    }
+                } else {
+                    // 创建新居民信息
+                    resident = new Resident();
+                }
+                
+                // 更新居民信息
+                resident.setName((String) bedData.get("residentName"));
+                resident.setPhone((String) bedData.get("residentPhone"));
+                
+                // 处理入住和离院时间
+                if (bedData.get("checkInDate") != null) {
+                    String checkInDateStr = (String) bedData.get("checkInDate");
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                    resident.setEntryDate(sdf.parse(checkInDateStr));
+                }
+                if (bedData.get("checkOutDate") != null) {
+                    String checkOutDateStr = (String) bedData.get("checkOutDate");
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                    resident.setExitDate(sdf.parse(checkOutDateStr));
+                }
+                
+                // 设置居民状态
+                resident.setStatus("入住");
+                
+                // 保存居民信息
+                if (residentId != null) {
+                    residentService.updateById(resident);
+                } else {
+                    residentService.save(resident);
+                    residentId = resident.getId();
+                    bed.setResidentId(residentId);
+                }
+            } else {
+                // 床位空闲，清空居民ID
+                bed.setResidentId(null);
+            }
+            
+            // 4. 保存床位信息
             boolean success = this.bedService.updateById(bed);
             result.put("success", success);
             if (success) {
@@ -221,6 +330,7 @@ public class BedController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "更新床位失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }

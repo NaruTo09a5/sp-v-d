@@ -29,10 +29,18 @@ public class DietController {
             @RequestParam(name = "pageSize", defaultValue = "10") Integer pageSize) {
         Map<String, Object> result = new HashMap<>();
         try {
-            IPage<DietRequirement> dietList = dietRequirementService.getDietList(name, dietType, page, pageSize);
+            IPage<DietRequirement> dietListPage = dietRequirementService.getDietList(name, dietType, page, pageSize);
+            
+            // 生成连续的显示序号
+            int startIndex = (int) ((page - 1) * pageSize + 1);
+            int index = startIndex;
+            for (DietRequirement diet : dietListPage.getRecords()) {
+                diet.setDisplayId(index++);
+            }
+            
             Map<String, Object> data = new HashMap<>();
-            data.put("list", dietList.getRecords());
-            data.put("total", dietList.getTotal());
+            data.put("list", dietListPage.getRecords());
+            data.put("total", dietListPage.getTotal());
             result.put("success", true);
             result.put("data", data);
             result.put("page", page);
@@ -49,10 +57,10 @@ public class DietController {
      * 获取所有膳食需求列表
      */
     @GetMapping("/all")
-    public Map<String, Object> getAll() {
+    public Map<String, Object> getAll(@RequestParam(required = false) String dietType) {
         Map<String, Object> result = new HashMap<>();
         try {
-            List<DietRequirement> dietList = dietRequirementService.getAll();
+            List<DietRequirement> dietList = dietRequirementService.getAll(dietType);
             result.put("success", true);
             result.put("data", dietList);
             result.put("message", "获取所有膳食需求列表成功");
@@ -89,7 +97,7 @@ public class DietController {
     /**
      * 添加膳食需求
      */
-    @PostMapping
+    @PostMapping("/add")
     public Map<String, Object> addDiet(@RequestBody DietRequirement diet) {
         Map<String, Object> result = new HashMap<>();
         try {
@@ -110,11 +118,23 @@ public class DietController {
     /**
      * 更新膳食需求
      */
-    @PutMapping
+    @PutMapping("/update")
     public Map<String, Object> updateDiet(@RequestBody DietRequirement diet) {
         Map<String, Object> result = new HashMap<>();
         try {
-            boolean success = dietRequirementService.updateById(diet);
+            // 先查询原有记录，保留不可修改的字段
+            DietRequirement existingDiet = dietRequirementService.getById(diet.getId());
+            if (existingDiet == null) {
+                result.put("success", false);
+                result.put("message", "膳食需求不存在");
+                return result;
+            }
+            
+            // 只允许更新饮食类型和详细说明，保留原有老人信息
+            existingDiet.setDietType(diet.getDietType());
+            existingDiet.setDescription(diet.getDescription());
+            
+            boolean success = dietRequirementService.updateById(existingDiet);
             result.put("success", success);
             if (success) {
                 result.put("message", "更新膳食需求成功");
@@ -131,7 +151,7 @@ public class DietController {
     /**
      * 删除膳食需求
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     public Map<String, Object> deleteDiet(@PathVariable("id") Integer id) {
         Map<String, Object> result = new HashMap<>();
         try {

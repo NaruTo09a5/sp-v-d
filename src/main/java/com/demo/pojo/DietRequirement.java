@@ -20,6 +20,12 @@ public class DietRequirement implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
+     * 显示用序号（1,2,3,4...）
+     */
+    @TableField(exist = false)
+    private Integer displayId;
+
+    /**
      * 主键id
      */
     @TableId(type = IdType.AUTO)
@@ -48,6 +54,7 @@ public class DietRequirement implements Serializable {
     /**
      * 饮食类型
      */
+    @TableField("diet_type")
     private String dietType;
 
     /**

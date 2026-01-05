@@ -10,7 +10,9 @@ import com.demo.service.NursingRecordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -327,6 +329,7 @@ public class NursingController {
         Map<String, Object> result = new HashMap<>();
         try {
             IPage<NursingRecord> nursingRecordList = nursingRecordService.getNursingRecordList(residentName, completed, page, pageSize);
+            
             Map<String, Object> data = new HashMap<>();
             data.put("list", nursingRecordList.getRecords());
             data.put("total", nursingRecordList.getTotal());
