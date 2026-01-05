@@ -93,4 +93,24 @@ http://maven.apache.org/xsd/maven-4.0.0.xsd">
             <scope>runtime</scope>
         </dependency>
     </dependencies>
+    
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>3.5.9</version>
+                <configuration>
+                    <mainClass>org.example.springboot_vaue_demo.SpringbootVaueDemoApplication</mainClass>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>
