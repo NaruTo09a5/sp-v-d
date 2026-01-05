@@ -4,11 +4,6 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.deser.std.NumberDeserializers;
-import com.fasterxml.jackson.databind.ser.std.NumberSerializers;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -64,6 +59,17 @@ public class NursingRecord implements Serializable {
      * 是否完成（1-已完成，0-未完成）
      */
     private Integer completed;
+
+    // 自定义setter方法，处理字符串到Integer的转换
+    public void setCompleted(Object completed) {
+        if (completed instanceof String) {
+            this.completed = Integer.parseInt((String) completed);
+        } else if (completed instanceof Integer) {
+            this.completed = (Integer) completed;
+        } else if (completed instanceof Boolean) {
+            this.completed = ((Boolean) completed) ? 1 : 0;
+        }
+    }
 
     /**
      * 效果评估（1-差，2-中，3-好）
