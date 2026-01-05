@@ -123,6 +123,32 @@ public class NursingController {
         }
         return result;
     }
+    
+    /**
+     * 更新护理级别（从请求体获取ID）
+     */
+    @PutMapping({"/levels/update", "/level/update"})
+    public Map<String, Object> updateNursingLevel(@RequestBody NursingLevel nursingLevel) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            if (nursingLevel.getId() == null) {
+                result.put("success", false);
+                result.put("message", "更新护理级别失败：ID不能为空");
+                return result;
+            }
+            boolean success = nursingLevelService.updateById(nursingLevel);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "更新护理级别成功");
+            } else {
+                result.put("message", "更新护理级别失败");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "更新护理级别失败：" + e.getMessage());
+        }
+        return result;
+    }
 
     /**
      * 删除护理级别
@@ -239,6 +265,32 @@ public class NursingController {
         }
         return result;
     }
+    
+    /**
+     * 更新护理内容（从请求体获取ID）
+     */
+    @PutMapping({"/contents/update", "/content/update"})
+    public Map<String, Object> updateNursingContent(@RequestBody NursingContent nursingContent) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            if (nursingContent.getId() == null) {
+                result.put("success", false);
+                result.put("message", "更新护理内容失败：ID不能为空");
+                return result;
+            }
+            boolean success = nursingContentService.updateById(nursingContent);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "更新护理内容成功");
+            } else {
+                result.put("message", "更新护理内容失败");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "更新护理内容失败：" + e.getMessage());
+        }
+        return result;
+    }
 
     /**
      * 删除护理内容
@@ -335,13 +387,39 @@ public class NursingController {
     }
 
     /**
-     * 更新护理记录
+     * 更新护理记录（支持带ID路径参数和不带路径参数两种方式）
      */
     @PutMapping({"/records/{id}", "/record/{id}"})
     public Map<String, Object> updateNursingRecord(@PathVariable("id") Integer id, @RequestBody NursingRecord nursingRecord) {
         Map<String, Object> result = new HashMap<>();
         try {
             nursingRecord.setId(id);
+            boolean success = nursingRecordService.updateById(nursingRecord);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "更新护理记录成功");
+            } else {
+                result.put("message", "更新护理记录失败");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "更新护理记录失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 更新护理记录（从请求体获取ID）
+     */
+    @PutMapping({"/records/update", "/record/update"})
+    public Map<String, Object> updateNursingRecord(@RequestBody NursingRecord nursingRecord) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            if (nursingRecord.getId() == null) {
+                result.put("success", false);
+                result.put("message", "更新护理记录失败：ID不能为空");
+                return result;
+            }
             boolean success = nursingRecordService.updateById(nursingRecord);
             result.put("success", success);
             if (success) {
