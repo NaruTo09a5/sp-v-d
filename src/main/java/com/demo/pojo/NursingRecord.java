@@ -61,13 +61,21 @@ public class NursingRecord implements Serializable {
     private Integer completed;
 
     // 自定义setter方法，处理字符串到Integer的转换
-    public void setCompleted(Object completed) {
-        if (completed instanceof String) {
-            this.completed = Integer.parseInt((String) completed);
-        } else if (completed instanceof Integer) {
-            this.completed = (Integer) completed;
-        } else if (completed instanceof Boolean) {
-            this.completed = ((Boolean) completed) ? 1 : 0;
+    public void setCompleted(Integer completed) {
+        this.completed = completed;
+    }
+
+    // 处理字符串类型的setter方法，用于兼容前端发送的字符串格式
+    public void setCompleted(String completed) {
+        if (completed != null) {
+            this.completed = Integer.parseInt(completed);
+        }
+    }
+
+    // 处理布尔类型的setter方法，用于兼容前端发送的布尔格式
+    public void setCompleted(Boolean completed) {
+        if (completed != null) {
+            this.completed = completed ? 1 : 0;
         }
     }
 
