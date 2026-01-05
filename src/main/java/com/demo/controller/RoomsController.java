@@ -182,12 +182,29 @@ public class RoomsController {
     }
 
     /**
-     * 删除房间
+     * 删除房间（及所有床位）
      */
     @DeleteMapping("/{id}")
     public Map<String, Object> deleteRoom(@PathVariable("id") Integer roomId) {
         Map<String, Object> result = new HashMap<>();
         try {
+            // 查找该房间下的所有床位
+            List<Bed> beds = bedService.list(new LambdaQueryWrapper<Bed>().eq(Bed::getRoomId, roomId));
+            
+            // 检查是否有床位被占用
+            boolean hasOccupiedBed = beds.stream().anyMatch(bed -> bed.getResidentId() != null);
+            if (hasOccupiedBed) {
+                result.put("success", false);
+                result.put("message", "该房间下有老人入住，无法删除房间及床位");
+                return result;
+            }
+            
+            // 删除所有床位
+            for (Bed bed : beds) {
+                bedService.removeById(bed.getId());
+            }
+            
+            // 删除房间
             Boolean success = roomsService.deleteRoom(roomId);
             result.put("success", success);
             if (success) {
@@ -198,6 +215,39 @@ public class RoomsController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "删除失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 删除房间信息（保留床位）
+     */
+    @DeleteMapping("/info/{id}")
+    public Map<String, Object> deleteRoomInfo(@PathVariable("id") Integer roomId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 查找该房间下的所有床位
+            List<Bed> beds = bedService.list(new LambdaQueryWrapper<Bed>().eq(Bed::getRoomId, roomId));
+            
+            // 检查是否有床位被占用
+            boolean hasOccupiedBed = beds.stream().anyMatch(bed -> bed.getResidentId() != null);
+            if (hasOccupiedBed) {
+                result.put("success", false);
+                result.put("message", "该房间下有老人入住，无法删除房间信息");
+                return result;
+            }
+            
+            // 删除房间信息
+            boolean success = roomsService.removeById(roomId);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "删除房间信息成功");
+            } else {
+                result.put("message", "删除房间信息失败");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "删除房间信息失败：" + e.getMessage());
         }
         return result;
     }
