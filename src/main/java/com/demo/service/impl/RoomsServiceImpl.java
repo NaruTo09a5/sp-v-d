@@ -6,11 +6,14 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.demo.pojo.Bed;
 import com.demo.pojo.Rooms;
+import com.demo.service.BedService;
 import com.demo.service.RoomsService;
 import com.demo.mapper.RoomsMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
@@ -23,6 +26,9 @@ public class RoomsServiceImpl extends ServiceImpl<RoomsMapper, Rooms> implements
 
     @Autowired
     private RoomsMapper roomsMapper;
+    
+    @Autowired
+    private BedService bedService;
 
     @Override
     public Rooms getRoomsById(Integer roomId) {
@@ -78,6 +84,7 @@ public class RoomsServiceImpl extends ServiceImpl<RoomsMapper, Rooms> implements
     }
 
     @Override
+    @Transactional
     public Boolean addRoom(Rooms room) {
         // 检查房间号是否已存在
         LambdaQueryWrapper<Rooms> wrapper = new LambdaQueryWrapper<>();
@@ -93,6 +100,19 @@ public class RoomsServiceImpl extends ServiceImpl<RoomsMapper, Rooms> implements
         }
 
         int result = roomsMapper.insert(room);
+        if (result > 0 && room.getBedCount() != null && room.getBedCount() > 0) {
+            // 自动生成床位
+            int bedCount = room.getBedCount();
+            String roomNumber = room.getRoomNumber();
+            for (int i = 0; i < bedCount; i++) {
+                Bed bed = new Bed();
+                bed.setRoomId(room.getId());
+                bed.setBedNumber(roomNumber + "-" + (char)('A' + i)); // 房间号-A, 房间号-B, 房间号-C
+                bed.setStatus(0); // 0表示空闲
+                bed.setResidentId(null);
+                bedService.save(bed);
+            }
+        }
         return result > 0;
     }
 

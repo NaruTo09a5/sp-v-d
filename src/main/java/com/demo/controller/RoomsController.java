@@ -1,10 +1,16 @@
 package com.demo.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.demo.pojo.Bed;
 import com.demo.pojo.Rooms;
+import com.demo.service.BedService;
 import com.demo.service.RoomsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +22,9 @@ public class RoomsController {
 
     @Autowired
     private RoomsService roomsService;
+    
+    @Autowired
+    private BedService bedService;
 
     /**
      * 根据ID查询房间
@@ -173,12 +182,29 @@ public class RoomsController {
     }
 
     /**
-     * 删除房间
+     * 删除房间（及所有床位）
      */
     @DeleteMapping("/{id}")
     public Map<String, Object> deleteRoom(@PathVariable("id") Integer roomId) {
         Map<String, Object> result = new HashMap<>();
         try {
+            // 查找该房间下的所有床位
+            List<Bed> beds = bedService.list(new LambdaQueryWrapper<Bed>().eq(Bed::getRoomId, roomId));
+            
+            // 检查是否有床位被占用
+            boolean hasOccupiedBed = beds.stream().anyMatch(bed -> bed.getResidentId() != null);
+            if (hasOccupiedBed) {
+                result.put("success", false);
+                result.put("message", "该房间下有老人入住，无法删除房间及床位");
+                return result;
+            }
+            
+            // 删除所有床位
+            for (Bed bed : beds) {
+                bedService.removeById(bed.getId());
+            }
+            
+            // 删除房间
             Boolean success = roomsService.deleteRoom(roomId);
             result.put("success", success);
             if (success) {
@@ -189,6 +215,39 @@ public class RoomsController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "删除失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 删除房间信息（保留床位）
+     */
+    @DeleteMapping("/info/{id}")
+    public Map<String, Object> deleteRoomInfo(@PathVariable("id") Integer roomId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 查找该房间下的所有床位
+            List<Bed> beds = bedService.list(new LambdaQueryWrapper<Bed>().eq(Bed::getRoomId, roomId));
+            
+            // 检查是否有床位被占用
+            boolean hasOccupiedBed = beds.stream().anyMatch(bed -> bed.getResidentId() != null);
+            if (hasOccupiedBed) {
+                result.put("success", false);
+                result.put("message", "该房间下有老人入住，无法删除房间信息");
+                return result;
+            }
+            
+            // 删除房间信息
+            boolean success = roomsService.removeById(roomId);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "删除房间信息成功");
+            } else {
+                result.put("message", "删除房间信息失败");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "删除房间信息失败：" + e.getMessage());
         }
         return result;
     }
@@ -215,6 +274,106 @@ public class RoomsController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "状态更新失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 设置房间为维修状态
+     */
+    @PostMapping("/repair/{roomId}")
+    public Map<String, Object> setRoomRepair(
+            @PathVariable("roomId") Integer roomId,
+            @RequestBody Map<String, Object> repairData) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 更新房间状态为维修中(2)
+            Rooms room = new Rooms();
+            room.setId(roomId);
+            room.setStatus(2);
+            room.setRepairReason((String) repairData.get("repairReason"));
+            room.setRepairStartDate(new Date());
+            
+            // 处理维修结束日期
+            Date repairEndDate = null;
+            if (repairData.get("repairEndDate") != null) {
+                try {
+                    repairEndDate = new SimpleDateFormat("yyyy-MM-dd").parse((String) repairData.get("repairEndDate"));
+                } catch (ParseException e) {
+                    throw new RuntimeException("维修结束日期格式错误，应为yyyy-MM-dd");
+                }
+            }
+            room.setRepairEndDate(repairEndDate);
+            
+            Boolean success = roomsService.updateRoom(room);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "房间已设置为维修状态");
+            } else {
+                result.put("message", "设置维修状态失败");
+            }
+        } catch (RuntimeException e) {
+            result.put("success", false);
+            result.put("message", e.getMessage());
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "设置维修状态失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 完成房间维修，根据实际入住情况设置房间状态
+     */
+    @PutMapping("/repair/complete/{roomId}")
+    public Map<String, Object> completeRepair(@PathVariable("roomId") Integer roomId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 获取房间信息
+            Rooms room = roomsService.getRoomsById(roomId);
+            if (room == null) {
+                result.put("success", false);
+                result.put("message", "房间不存在");
+                return result;
+            }
+            
+            // 获取房间下的所有床位
+            List<Bed> bedList = bedService.list(new LambdaQueryWrapper<Bed>().eq(Bed::getRoomId, roomId));
+            
+            // 计算已占用的床位数（residentId不为null表示有住户）
+            int occupiedBeds = (int) bedList.stream()
+                .filter(bed -> bed.getResidentId() != null)
+                .count();
+            
+            // 根据实际占用情况设置房间状态
+            // 0: 空闲, 1: 已满, 2: 维修中
+            int newStatus;
+            if (occupiedBeds == 0) {
+                newStatus = 0; // 无住户，设为空闲
+            } else if (occupiedBeds == room.getBedCount()) {
+                newStatus = 1; // 所有床位都被占用，设为已满
+            } else {
+                newStatus = 0; // 部分床位被占用，设为空闲（或根据业务需求调整）
+            }
+            
+            // 更新房间信息
+            Rooms updatedRoom = new Rooms();
+            updatedRoom.setId(roomId);
+            updatedRoom.setStatus(newStatus);
+            updatedRoom.setRepairReason(null);
+            updatedRoom.setRepairStartDate(null);
+            updatedRoom.setRepairEndDate(null);
+            
+            Boolean success = roomsService.updateRoom(updatedRoom);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "维修完成，房间状态已根据实际入住情况更新");
+            } else {
+                result.put("message", "完成维修失败");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "完成维修失败：" + e.getMessage());
         }
         return result;
     }

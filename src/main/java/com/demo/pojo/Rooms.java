@@ -32,6 +32,21 @@ public class Rooms implements Serializable {
     private Date createTime;
 
     private Date updateTime;
+    
+    /**
+     * 维修原因
+     */
+    private String repairReason;
+    
+    /**
+     * 维修开始日期
+     */
+    private Date repairStartDate;
+    
+    /**
+     * 维修结束日期
+     */
+    private Date repairEndDate;
 
     @TableField(exist = false)
     private static final long serialVersionUID = 1L;
