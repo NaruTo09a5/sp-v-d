@@ -25,62 +25,125 @@ public class BedController {
     private ResidentService residentService;
 
     @GetMapping("/by-resident")
-    public Bed getBedByResidentId(@RequestParam("residentId") Integer residentId){
-        LambdaQueryWrapper<Bed> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Bed::getResidentId, residentId);
-        return this.bedService.getOne(wrapper);
+    public Map<String, Object> getBedByResidentId(@RequestParam("residentId") Integer residentId){
+        Map<String, Object> result = new HashMap<>();
+        try {
+            LambdaQueryWrapper<Bed> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(Bed::getResidentId, residentId);
+            Bed bed = this.bedService.getOne(wrapper);
+            result.put("success", true);
+            result.put("data", bed);
+            result.put("message", "获取床位信息成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取床位信息失败：" + e.getMessage());
+        }
+        return result;
     }
     
     /**
      * 根据房间ID获取床位列表，包含入住人信息
      */
     @GetMapping("/{roomId}")
-    public List<Map<String, Object>> getBedsByRoomId(@PathVariable("roomId") Integer roomId){
-        // 获取房间下的所有床位
-        List<Bed> bedList = this.bedService.list(new LambdaQueryWrapper<Bed>().eq(Bed::getRoomId, roomId).orderByAsc(Bed::getId));
-        return bedList.stream().map(bed -> {
-            Map<String, Object> result = new HashMap<>();
-            result.put("id", bed.getId());
-            result.put("bedNumber", bed.getBedNumber());
-            result.put("status", bed.getStatus());
-            result.put("residentId", bed.getResidentId());
-            result.put("createTime", bed.getCreateTime());
-            result.put("updateTime", bed.getUpdateTime());
-            
-            // 添加备注字段，默认为"无备注"
-            result.put("notes", "无备注");
-            
-            // 如果有入住人，获取入住人信息
-            if (bed.getResidentId() != null) {
-                // 根据residentId查询Resident信息
-                Resident resident = this.residentService.getById(bed.getResidentId());
-                if (resident != null) {
-                    result.put("residentName", resident.getName());
-                    result.put("residentPhone", resident.getPhone());
-                    result.put("checkInDate", resident.getEntryDate());
-                    result.put("checkOutDate", resident.getExitDate());
+    public Map<String, Object> getBedsByRoomId(@PathVariable("roomId") Integer roomId){
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 获取房间下的所有床位
+            List<Bed> bedList = this.bedService.list(new LambdaQueryWrapper<Bed>().eq(Bed::getRoomId, roomId).orderByAsc(Bed::getId));
+            List<Map<String, Object>> bedInfoList = bedList.stream().map(bed -> {
+                Map<String, Object> bedInfo = new HashMap<>();
+                bedInfo.put("id", bed.getId());
+                bedInfo.put("bedNumber", bed.getBedNumber());
+                bedInfo.put("status", bed.getStatus());
+                bedInfo.put("residentId", bed.getResidentId());
+                bedInfo.put("createTime", bed.getCreateTime());
+                bedInfo.put("updateTime", bed.getUpdateTime());
+                
+                // 添加备注字段，默认为"无备注"
+                bedInfo.put("notes", "无备注");
+                
+                // 如果有入住人，获取入住人信息
+                if (bed.getResidentId() != null) {
+                    // 根据residentId查询Resident信息
+                    Resident resident = this.residentService.getById(bed.getResidentId());
+                    if (resident != null) {
+                        bedInfo.put("residentName", resident.getName());
+                        bedInfo.put("residentPhone", resident.getPhone());
+                        bedInfo.put("checkInDate", resident.getEntryDate());
+                        bedInfo.put("checkOutDate", resident.getExitDate());
+                    } else {
+                        bedInfo.put("residentName", "暂无住户");
+                        bedInfo.put("residentPhone", "");
+                        bedInfo.put("checkInDate", "");
+                        bedInfo.put("checkOutDate", "");
+                    }
                 } else {
-                    result.put("residentName", "暂无住户");
-                    result.put("residentPhone", "");
-                    result.put("checkInDate", "");
-                    result.put("checkOutDate", "");
+                    bedInfo.put("residentName", "暂无住户");
+                    bedInfo.put("residentPhone", "");
+                    bedInfo.put("checkInDate", "");
+                    bedInfo.put("checkOutDate", "");
                 }
-            } else {
-                result.put("residentName", "暂无住户");
-                result.put("residentPhone", "");
-                result.put("checkInDate", "");
-                result.put("checkOutDate", "");
-            }
-            return result;
-        }).collect(Collectors.toList());
+                return bedInfo;
+            }).collect(Collectors.toList());
+            result.put("data", bedInfoList);
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取床位列表失败：" + e.getMessage());
+        }
+        return result;
     }
     
     /**
      * 获取所有床位
      */
     @GetMapping("/all")
-    public List<Bed> getAll(){
-        return this.bedService.getAll();
+    public Map<String, Object> getAll(){
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<Bed> bedList = this.bedService.getAll();
+            // 获取床位详细信息，包含入住人信息
+            List<Map<String, Object>> bedInfoList = bedList.stream().map(bed -> {
+                Map<String, Object> bedInfo = new HashMap<>();
+                bedInfo.put("id", bed.getId());
+                bedInfo.put("bedNumber", bed.getBedNumber());
+                bedInfo.put("status", bed.getStatus());
+                bedInfo.put("roomId", bed.getRoomId());
+                bedInfo.put("residentId", bed.getResidentId());
+                bedInfo.put("createTime", bed.getCreateTime());
+                bedInfo.put("updateTime", bed.getUpdateTime());
+                
+                // 添加备注字段，默认为"无备注"
+                bedInfo.put("notes", "无备注");
+                
+                // 如果有入住人，获取入住人信息
+                if (bed.getResidentId() != null) {
+                    // 根据residentId查询Resident信息
+                    Resident resident = this.residentService.getById(bed.getResidentId());
+                    if (resident != null) {
+                        bedInfo.put("residentName", resident.getName());
+                        bedInfo.put("residentPhone", resident.getPhone());
+                        bedInfo.put("checkInDate", resident.getEntryDate());
+                        bedInfo.put("checkOutDate", resident.getExitDate());
+                    } else {
+                        bedInfo.put("residentName", "暂无住户");
+                        bedInfo.put("residentPhone", "");
+                        bedInfo.put("checkInDate", "");
+                        bedInfo.put("checkOutDate", "");
+                    }
+                } else {
+                    bedInfo.put("residentName", "暂无住户");
+                    bedInfo.put("residentPhone", "");
+                    bedInfo.put("checkInDate", "");
+                    bedInfo.put("checkOutDate", "");
+                }
+                return bedInfo;
+            }).collect(Collectors.toList());
+            result.put("data", bedInfoList);
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取所有床位失败：" + e.getMessage());
+        }
+        return result;
     }
     
     /**
@@ -109,17 +172,56 @@ public class BedController {
     }
     
     @PostMapping
-    public Boolean addBed(@RequestBody Bed bed){
-        return this.bedService.save(bed);
+    public Map<String, Object> addBed(@RequestBody Bed bed){
+        Map<String, Object> result = new HashMap<>();
+        try {
+            boolean success = this.bedService.save(bed);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "添加床位成功");
+            } else {
+                result.put("message", "添加床位失败");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "添加床位失败：" + e.getMessage());
+        }
+        return result;
     }
     
     @DeleteMapping
-    public Boolean deleteBedById(@RequestParam("id") Integer id) {
-        return this.bedService.removeById(id);
+    public Map<String, Object> deleteBedById(@RequestParam("id") Integer id) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            boolean success = this.bedService.removeById(id);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "删除床位成功");
+            } else {
+                result.put("message", "删除床位失败");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "删除床位失败：" + e.getMessage());
+        }
+        return result;
     }
     
     @PutMapping
-    public Boolean updateBed(@RequestBody Bed bed){
-        return this.bedService.updateById(bed);
+    public Map<String, Object> updateBed(@RequestBody Bed bed){
+        Map<String, Object> result = new HashMap<>();
+        try {
+            boolean success = this.bedService.updateById(bed);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "更新床位成功");
+            } else {
+                result.put("message", "更新床位失败");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "更新床位失败：" + e.getMessage());
+        }
+        return result;
     }
 }
