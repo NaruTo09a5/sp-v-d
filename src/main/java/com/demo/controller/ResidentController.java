@@ -8,6 +8,7 @@ import com.demo.service.ResidentHistoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +72,7 @@ public class ResidentController {
     /**
      * 根据ID获取入住登记
      */
-    @GetMapping("/{id}")
+    @GetMapping("/get/{id}")
     public Map<String, Object> getById(@PathVariable("id") Integer id) {
         Map<String, Object> result = new HashMap<>();
         try {
@@ -94,7 +95,7 @@ public class ResidentController {
     /**
      * 添加入住登记
      */
-    @PostMapping
+    @PostMapping("/add")
     public Map<String, Object> addResident(@RequestBody Resident resident) {
         Map<String, Object> result = new HashMap<>();
         try {
@@ -115,7 +116,7 @@ public class ResidentController {
     /**
      * 更新入住登记
      */
-    @PutMapping
+    @PutMapping("/update")
     public Map<String, Object> updateResident(@RequestBody Resident resident) {
         Map<String, Object> result = new HashMap<>();
         try {
@@ -136,7 +137,7 @@ public class ResidentController {
     /**
      * 删除入住登记
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     public Map<String, Object> deleteResident(@PathVariable("id") Integer id) {
         Map<String, Object> result = new HashMap<>();
         try {
@@ -150,6 +151,36 @@ public class ResidentController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "删除入住登记失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 办理退房
+     */
+    @PutMapping("/checkout/{id}")
+    public Map<String, Object> checkoutResident(@PathVariable("id") Integer id) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            Resident resident = residentService.getById(id);
+            if (resident != null) {
+                // 设置退房状态
+                resident.setStatus("退房");
+                resident.setExitDate(new Date());
+                boolean success = residentService.updateById(resident);
+                result.put("success", success);
+                if (success) {
+                    result.put("message", "办理退房成功");
+                } else {
+                    result.put("message", "办理退房失败");
+                }
+            } else {
+                result.put("success", false);
+                result.put("message", "入住登记不存在");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "办理退房失败：" + e.getMessage());
         }
         return result;
     }

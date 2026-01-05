@@ -65,7 +65,7 @@ public class HealthController {
     /**
      * 根据ID获取健康档案
      */
-    @GetMapping("/{id}")
+    @GetMapping("/detail/{id}")
     public Map<String, Object> getById(@PathVariable("id") Integer id) {
         Map<String, Object> result = new HashMap<>();
         try {
@@ -88,7 +88,7 @@ public class HealthController {
     /**
      * 添加健康档案
      */
-    @PostMapping
+    @PostMapping("/add")
     public Map<String, Object> addHealthRecord(@RequestBody HealthRecord healthRecord) {
         Map<String, Object> result = new HashMap<>();
         try {
@@ -109,7 +109,7 @@ public class HealthController {
     /**
      * 更新健康档案
      */
-    @PutMapping
+    @PutMapping("/update")
     public Map<String, Object> updateHealthRecord(@RequestBody HealthRecord healthRecord) {
         Map<String, Object> result = new HashMap<>();
         try {
