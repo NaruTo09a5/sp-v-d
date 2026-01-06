@@ -32,4 +32,14 @@ public class BloodSugarServiceImpl extends ServiceImpl<BloodSugarMapper, BloodSu
     public boolean addBloodSugarRecord(BloodSugar bloodSugar) {
         return this.save(bloodSugar);
     }
+
+    /**
+     * 根据老人ID获取血糖记录
+     * @param residentId 老人ID
+     * @return 血糖记录列表
+     */
+    @Override
+    public List<BloodSugar> getBloodSugarRecordsByResidentId(Integer residentId) {
+        return this.lambdaQuery().eq(BloodSugar::getResidentId, residentId).list();
+    }
 }

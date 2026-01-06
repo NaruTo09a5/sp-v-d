@@ -6,6 +6,7 @@ import com.demo.service.DietRequirementService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,19 +99,195 @@ public class DietController {
      * 添加膳食需求
      */
     @PostMapping("/add")
-    public Map<String, Object> addDiet(@RequestBody DietRequirement diet) {
+    public Map<String, Object> addDiet(@RequestBody Map<String, Object> data) {
         Map<String, Object> result = new HashMap<>();
         try {
+            // 创建膳食需求对象
+            DietRequirement diet = new DietRequirement();
+            
+            // 填充字段
+            // 老人ID（必填）
+            if (data.containsKey("residentId")) {
+                Object residentIdObj = data.get("residentId");
+                if (residentIdObj instanceof Integer) {
+                    diet.setResidentId((Integer) residentIdObj);
+                } else if (residentIdObj instanceof String) {
+                    try {
+                        diet.setResidentId(Integer.parseInt((String) residentIdObj));
+                    } catch (NumberFormatException e) {
+                        result.put("success", false);
+                        result.put("message", "老人ID格式错误");
+                        return result;
+                    }
+                } else {
+                    result.put("success", false);
+                    result.put("message", "老人ID格式错误");
+                    return result;
+                }
+            } else {
+                result.put("success", false);
+                result.put("message", "老人ID不能为空");
+                return result;
+            }
+            
+            // 老人姓名（必填）
+            if (data.containsKey("residentName")) {
+                Object residentNameObj = data.get("residentName");
+                if (residentNameObj instanceof List) {
+                    // 如果是数组，取第一个元素
+                    List<?> residentNameList = (List<?>) residentNameObj;
+                    if (!residentNameList.isEmpty()) {
+                        diet.setResidentName(residentNameList.get(0).toString());
+                    } else {
+                        result.put("success", false);
+                        result.put("message", "老人姓名不能为空");
+                        return result;
+                    }
+                } else {
+                    String residentName = residentNameObj.toString();
+                    if (residentName.isEmpty()) {
+                        result.put("success", false);
+                        result.put("message", "老人姓名不能为空");
+                        return result;
+                    }
+                    diet.setResidentName(residentName);
+                }
+            } else {
+                result.put("success", false);
+                result.put("message", "老人姓名不能为空");
+                return result;
+            }
+            
+            // 房间号（必填）
+            if (data.containsKey("roomNumber")) {
+                Object roomNumberObj = data.get("roomNumber");
+                if (roomNumberObj instanceof List) {
+                    // 如果是数组，取第一个元素
+                    List<?> roomNumberList = (List<?>) roomNumberObj;
+                    if (!roomNumberList.isEmpty()) {
+                        diet.setRoomNumber(roomNumberList.get(0).toString());
+                    } else {
+                        result.put("success", false);
+                        result.put("message", "房间号不能为空");
+                        return result;
+                    }
+                } else {
+                    String roomNumber = roomNumberObj.toString();
+                    if (roomNumber.isEmpty()) {
+                        result.put("success", false);
+                        result.put("message", "房间号不能为空");
+                        return result;
+                    }
+                    diet.setRoomNumber(roomNumber);
+                }
+            } else {
+                result.put("success", false);
+                result.put("message", "房间号不能为空");
+                return result;
+            }
+            
+            // 床位号（必填）
+            if (data.containsKey("bedNumber")) {
+                Object bedNumberObj = data.get("bedNumber");
+                if (bedNumberObj instanceof List) {
+                    // 如果是数组，取第一个元素
+                    List<?> bedNumberList = (List<?>) bedNumberObj;
+                    if (!bedNumberList.isEmpty()) {
+                        diet.setBedNumber(bedNumberList.get(0).toString());
+                    } else {
+                        result.put("success", false);
+                        result.put("message", "床位号不能为空");
+                        return result;
+                    }
+                } else {
+                    String bedNumber = bedNumberObj.toString();
+                    if (bedNumber.isEmpty()) {
+                        result.put("success", false);
+                        result.put("message", "床位号不能为空");
+                        return result;
+                    }
+                    diet.setBedNumber(bedNumber);
+                }
+            } else {
+                result.put("success", false);
+                result.put("message", "床位号不能为空");
+                return result;
+            }
+            
+            // 饮食类型（必填）
+            if (data.containsKey("dietType")) {
+                Object dietTypeObj = data.get("dietType");
+                if (dietTypeObj instanceof List) {
+                    // 如果是数组，取第一个元素
+                    List<?> dietTypeList = (List<?>) dietTypeObj;
+                    if (!dietTypeList.isEmpty()) {
+                        diet.setDietType(dietTypeList.get(0).toString());
+                    } else {
+                        result.put("success", false);
+                        result.put("message", "饮食类型不能为空");
+                        return result;
+                    }
+                } else {
+                    String dietType = dietTypeObj.toString();
+                    if (dietType.isEmpty()) {
+                        result.put("success", false);
+                        result.put("message", "饮食类型不能为空");
+                        return result;
+                    }
+                    diet.setDietType(dietType);
+                }
+            } else {
+                result.put("success", false);
+                result.put("message", "饮食类型不能为空");
+                return result;
+            }
+            
+            // 详细说明（必填）
+            if (data.containsKey("description")) {
+                Object descriptionObj = data.get("description");
+                if (descriptionObj instanceof List) {
+                    // 如果是数组，取第一个元素
+                    List<?> descriptionList = (List<?>) descriptionObj;
+                    if (!descriptionList.isEmpty()) {
+                        diet.setDescription(descriptionList.get(0).toString());
+                    } else {
+                        result.put("success", false);
+                        result.put("message", "详细说明不能为空");
+                        return result;
+                    }
+                } else {
+                    String description = descriptionObj.toString();
+                    if (description.isEmpty()) {
+                        result.put("success", false);
+                        result.put("message", "详细说明不能为空");
+                        return result;
+                    }
+                    diet.setDescription(description);
+                }
+            } else {
+                result.put("success", false);
+                result.put("message", "详细说明不能为空");
+                return result;
+            }
+            
+            // 设置创建和更新时间
+            diet.setCreateTime(new Date());
+            diet.setUpdateTime(new Date());
+            
+            // 保存数据
             boolean success = dietRequirementService.save(diet);
             result.put("success", success);
             if (success) {
                 result.put("message", "添加膳食需求成功");
+                result.put("data", diet);
             } else {
                 result.put("message", "添加膳食需求失败");
             }
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "添加膳食需求失败：" + e.getMessage());
+            // 打印异常信息，方便调试
+            e.printStackTrace();
         }
         return result;
     }

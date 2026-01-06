@@ -368,7 +368,7 @@ public class BedController {
                 Map<String, Object> roomInfo = new HashMap<>();
                 roomInfo.put("roomId", room.getId());
                 roomInfo.put("roomNumber", room.getRoomNumber());
-                roomInfo.put("capacity", room.getCapacity());
+                roomInfo.put("capacity", room.getBedCount());
                 return roomInfo;
             }).collect(Collectors.toList());
             

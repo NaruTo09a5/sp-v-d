@@ -83,6 +83,24 @@ public class HealthMonitoringController {
     }
 
     /**
+     * 根据老人ID获取血压记录
+     */
+    @GetMapping("/blood-pressure/{residentId}")
+    public Map<String, Object> getBloodPressureRecordsByResidentId(@PathVariable("residentId") Integer residentId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<BloodPressure> records = bloodPressureService.getBloodPressureRecordsByResidentId(residentId);
+            result.put("success", true);
+            result.put("data", records);
+            result.put("message", "获取老人血压记录成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取老人血压记录失败：" + e.getMessage());
+        }
+        return result;
+    }
+
+    /**
      * 添加血压记录
      */
     @PostMapping("/blood-pressure")
@@ -216,6 +234,24 @@ public class HealthMonitoringController {
     }
 
     /**
+     * 根据老人ID获取血糖记录
+     */
+    @GetMapping("/blood-sugar/{residentId}")
+    public Map<String, Object> getBloodSugarRecordsByResidentId(@PathVariable("residentId") Integer residentId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<BloodSugar> records = bloodSugarService.getBloodSugarRecordsByResidentId(residentId);
+            result.put("success", true);
+            result.put("data", records);
+            result.put("message", "获取老人血糖记录成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取老人血糖记录失败：" + e.getMessage());
+        }
+        return result;
+    }
+
+    /**
      * 添加血糖记录
      */
     @PostMapping("/blood-sugar")
@@ -336,6 +372,24 @@ public class HealthMonitoringController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "获取心率记录失败：" + e.getMessage());
+        }
+        return result;
+    }
+
+    /**
+     * 根据老人ID获取心率记录
+     */
+    @GetMapping("/heart-rate/{residentId}")
+    public Map<String, Object> getHeartRateRecordsByResidentId(@PathVariable("residentId") Integer residentId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<HeartRate> records = heartRateService.getHeartRateRecordsByResidentId(residentId);
+            result.put("success", true);
+            result.put("data", records);
+            result.put("message", "获取老人心率记录成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取老人心率记录失败：" + e.getMessage());
         }
         return result;
     }

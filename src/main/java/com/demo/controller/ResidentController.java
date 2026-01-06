@@ -314,7 +314,8 @@ public class ResidentController {
                 healthRecord.setHealthNotes("");
                 healthRecord.setUpdateTime(new Date());
                 
-                // 如果提供了健康信息，填充相应字段
+                // 处理健康信息 - 支持多种格式
+                // 格式1：健康信息嵌套在healthRecord对象中
                 if (data.containsKey("healthRecord")) {
                     Map<String, Object> healthData = (Map<String, Object>) data.get("healthRecord");
                     // 只有当提供了具体值时才覆盖默认值
@@ -357,6 +358,85 @@ public class ResidentController {
                     
                     if (healthData.containsKey("healthNotes")) {
                         healthRecord.setHealthNotes((String) healthData.get("healthNotes"));
+                    }
+                } else {
+                    // 格式2：健康信息直接作为顶级字段传递
+                    // 既往病史
+                    if (data.containsKey("medicalHistory")) {
+                        healthRecord.setMedicalHistory((String) data.get("medicalHistory"));
+                    } else if (data.containsKey("既往病史")) {
+                        healthRecord.setMedicalHistory((String) data.get("既往病史"));
+                    }
+                    
+                    // 过敏史
+                    if (data.containsKey("allergyHistory")) {
+                        healthRecord.setAllergyHistory((String) data.get("allergyHistory"));
+                    } else if (data.containsKey("过敏史")) {
+                        healthRecord.setAllergyHistory((String) data.get("过敏史"));
+                    }
+                    
+                    // 血型
+                    if (data.containsKey("bloodType")) {
+                        healthRecord.setBloodType((String) data.get("bloodType"));
+                    } else if (data.containsKey("血型")) {
+                        healthRecord.setBloodType((String) data.get("血型"));
+                    }
+                    
+                    // 身高
+                    if (data.containsKey("height")) {
+                        Object heightObj = data.get("height");
+                        if (heightObj instanceof Double) {
+                            healthRecord.setHeight((Double) heightObj);
+                        } else if (heightObj instanceof String) {
+                            try {
+                                healthRecord.setHeight(Double.parseDouble((String) heightObj));
+                            } catch (NumberFormatException e) {
+                                healthRecord.setHeight(0.0);
+                            }
+                        }
+                    } else if (data.containsKey("身高")) {
+                        Object heightObj = data.get("身高");
+                        if (heightObj instanceof Double) {
+                            healthRecord.setHeight((Double) heightObj);
+                        } else if (heightObj instanceof String) {
+                            try {
+                                healthRecord.setHeight(Double.parseDouble((String) heightObj));
+                            } catch (NumberFormatException e) {
+                                healthRecord.setHeight(0.0);
+                            }
+                        }
+                    }
+                    
+                    // 体重
+                    if (data.containsKey("weight")) {
+                        Object weightObj = data.get("weight");
+                        if (weightObj instanceof Double) {
+                            healthRecord.setWeight((Double) weightObj);
+                        } else if (weightObj instanceof String) {
+                            try {
+                                healthRecord.setWeight(Double.parseDouble((String) weightObj));
+                            } catch (NumberFormatException e) {
+                                healthRecord.setWeight(0.0);
+                            }
+                        }
+                    } else if (data.containsKey("体重")) {
+                        Object weightObj = data.get("体重");
+                        if (weightObj instanceof Double) {
+                            healthRecord.setWeight((Double) weightObj);
+                        } else if (weightObj instanceof String) {
+                            try {
+                                healthRecord.setWeight(Double.parseDouble((String) weightObj));
+                            } catch (NumberFormatException e) {
+                                healthRecord.setWeight(0.0);
+                            }
+                        }
+                    }
+                    
+                    // 健康状况
+                    if (data.containsKey("healthNotes")) {
+                        healthRecord.setHealthNotes((String) data.get("healthNotes"));
+                    } else if (data.containsKey("健康状况")) {
+                        healthRecord.setHealthNotes((String) data.get("健康状况"));
                     }
                 }
                 
