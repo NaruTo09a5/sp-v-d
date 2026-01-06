@@ -114,7 +114,12 @@ public class BedController {
                 Map<String, Object> bedInfo = new HashMap<>();
                 bedInfo.put("id", bed.getId());
                 bedInfo.put("bedNumber", bed.getBedNumber());
-                bedInfo.put("status", bed.getStatus());
+                // 将状态1（空闲）转换为状态0，以匹配前端期望
+                int status = bed.getStatus();
+                if (status == 1) {
+                    status = 0;
+                }
+                bedInfo.put("status", status);
                 bedInfo.put("roomId", bed.getRoomId());
                 bedInfo.put("residentId", bed.getResidentId());
                 bedInfo.put("createTime", bed.getCreateTime());
@@ -344,6 +349,105 @@ public class BedController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "修复失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 获取所有房间列表
+     */
+    @GetMapping("/available-rooms")
+    public Map<String, Object> getAvailableRooms() {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 获取所有房间
+            List<Rooms> allRooms = roomsService.list();
+            
+            // 转换为前端需要的格式
+            List<Map<String, Object>> roomList = allRooms.stream().map(room -> {
+                Map<String, Object> roomInfo = new HashMap<>();
+                roomInfo.put("roomId", room.getId());
+                roomInfo.put("roomNumber", room.getRoomNumber());
+                roomInfo.put("capacity", room.getCapacity());
+                return roomInfo;
+            }).collect(Collectors.toList());
+            
+            result.put("success", true);
+            result.put("data", roomList);
+            result.put("message", "获取房间列表成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取房间列表失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 根据房间ID获取空闲床位列表
+     */
+    @GetMapping("/available-beds/{roomId}")
+    public Map<String, Object> getAvailableBedsByRoomId(@PathVariable("roomId") Integer roomId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 获取指定房间内的空闲床位（status=0）
+            List<Bed> availableBeds = this.bedService.list(new LambdaQueryWrapper<Bed>()
+                    .eq(Bed::getRoomId, roomId)
+                    .eq(Bed::getStatus, 0)
+                    .orderByAsc(Bed::getBedNumber));
+            
+            // 转换为前端需要的格式
+            List<Map<String, Object>> bedList = availableBeds.stream().map(bed -> {
+                Map<String, Object> bedInfo = new HashMap<>();
+                bedInfo.put("bedId", bed.getId());
+                bedInfo.put("bedNumber", bed.getBedNumber());
+                return bedInfo;
+            }).collect(Collectors.toList());
+            
+            result.put("success", true);
+            result.put("data", bedList);
+            result.put("message", "获取空闲床位列表成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取空闲床位列表失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 根据房间号获取空闲床位列表
+     */
+    @GetMapping("/available-beds-by-number/{roomNumber}")
+    public Map<String, Object> getAvailableBedsByRoomNumber(@PathVariable("roomNumber") String roomNumber) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 先根据房间号获取房间ID
+            Rooms room = roomsService.getOne(new LambdaQueryWrapper<Rooms>().eq(Rooms::getRoomNumber, roomNumber));
+            if (room == null) {
+                result.put("success", false);
+                result.put("message", "房间不存在");
+                return result;
+            }
+            
+            // 获取指定房间内的空闲床位（status=0）
+            List<Bed> availableBeds = this.bedService.list(new LambdaQueryWrapper<Bed>()
+                    .eq(Bed::getRoomId, room.getId())
+                    .eq(Bed::getStatus, 0)
+                    .orderByAsc(Bed::getBedNumber));
+            
+            // 转换为前端需要的格式
+            List<Map<String, Object>> bedList = availableBeds.stream().map(bed -> {
+                Map<String, Object> bedInfo = new HashMap<>();
+                bedInfo.put("bedId", bed.getId());
+                bedInfo.put("bedNumber", bed.getBedNumber());
+                return bedInfo;
+            }).collect(Collectors.toList());
+            
+            result.put("success", true);
+            result.put("data", bedList);
+            result.put("message", "获取空闲床位列表成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取空闲床位列表失败：" + e.getMessage());
         }
         return result;
     }
