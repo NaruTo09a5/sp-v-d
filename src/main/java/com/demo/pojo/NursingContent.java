@@ -43,6 +43,7 @@ public class NursingContent implements Serializable {
     /**
      * 适用护理级别
      */
+    @TableField("applicable_level")
     private String applicableLevel;
 
     /**

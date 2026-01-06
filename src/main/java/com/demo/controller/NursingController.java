@@ -44,16 +44,38 @@ public class NursingController {
     public Map<String, Object> getNursingLevelOptions() {
         Map<String, Object> result = new HashMap<>();
         try {
-            List<NursingLevel> allLevels = nursingLevelService.getAll();
-            
-            // 转换为前端所需的value-label格式
+            // 直接返回固定的护理级别选项，确保value是正确的字符串格式
             List<Map<String, Object>> options = new ArrayList<>();
-            for (NursingLevel level : allLevels) {
-                Map<String, Object> option = new HashMap<>();
-                option.put("value", level.getLevel()); // 使用level字段作为值
-                option.put("label", level.getName());   // 使用name字段作为显示文本
-                options.add(option);
-            }
+            
+            // 添加基础护理
+            Map<String, Object> basicOption = new HashMap<>();
+            basicOption.put("value", "基础护理");
+            basicOption.put("label", "基础护理");
+            options.add(basicOption);
+            
+            // 添加中级护理
+            Map<String, Object> intermediateOption = new HashMap<>();
+            intermediateOption.put("value", "中级护理");
+            intermediateOption.put("label", "中级护理");
+            options.add(intermediateOption);
+            
+            // 添加高级护理
+            Map<String, Object> advancedOption = new HashMap<>();
+            advancedOption.put("value", "高级护理");
+            advancedOption.put("label", "高级护理");
+            options.add(advancedOption);
+            
+            // 添加VIP护理
+            Map<String, Object> vipOption = new HashMap<>();
+            vipOption.put("value", "VIP");
+            vipOption.put("label", "VIP护理");
+            options.add(vipOption);
+            
+            // 添加SVIP护理
+            Map<String, Object> svipOption = new HashMap<>();
+            svipOption.put("value", "SVIP");
+            svipOption.put("label", "SVIP护理");
+            options.add(svipOption);
             
             result.put("success", true);
             result.put("data", options);
@@ -396,10 +418,76 @@ public class NursingController {
     /**
      * 添加护理内容
      */
-    @PostMapping({"/contents", "/content"})
-    public Map<String, Object> addNursingContent(@RequestBody NursingContent nursingContent) {
+    @PostMapping({"/contents", "/content", "/content/add"})
+    public Map<String, Object> addNursingContent(@RequestBody Map<String, Object> request) {
         Map<String, Object> result = new HashMap<>();
         try {
+            // 转换请求参数
+            NursingContent nursingContent = new NursingContent();
+            
+            // 处理名称
+            if (request.containsKey("name")) {
+                nursingContent.setName((String) request.get("name"));
+            }
+            
+            // 处理护理类型
+            if (request.containsKey("category")) {
+                Object categoryObj = request.get("category");
+                if (categoryObj instanceof Integer) {
+                    nursingContent.setCategory((Integer) categoryObj);
+                } else if (categoryObj instanceof String) {
+                    String categoryStr = (String) categoryObj;
+                    switch (categoryStr) {
+                        case "日常护理":
+                            nursingContent.setCategory(1);
+                            break;
+                        case "医疗护理":
+                            nursingContent.setCategory(2);
+                            break;
+                        case "康复训练":
+                            nursingContent.setCategory(3);
+                            break;
+                        default:
+                            try {
+                                nursingContent.setCategory(Integer.parseInt(categoryStr));
+                            } catch (NumberFormatException e) {
+                                // 忽略无法转换的值
+                            }
+                            break;
+                    }
+                }
+            }
+            
+            // 处理适用护理级别 - 同时支持applicableLevel和applicable_level两种字段名
+            String applicableLevel = null;
+            if (request.containsKey("applicableLevel")) {
+                applicableLevel = (String) request.get("applicableLevel");
+            } else if (request.containsKey("applicable_level")) {
+                applicableLevel = (String) request.get("applicable_level");
+            } else if (request.containsKey("适用护理级别")) {
+                applicableLevel = (String) request.get("适用护理级别");
+            }
+            nursingContent.setApplicableLevel(applicableLevel);
+            
+            // 处理内容描述
+            if (request.containsKey("description")) {
+                nursingContent.setDescription((String) request.get("description"));
+            }
+            
+            // 处理状态
+            if (request.containsKey("status")) {
+                Object statusObj = request.get("status");
+                if (statusObj instanceof Integer) {
+                    nursingContent.setStatus((Integer) statusObj);
+                } else if (statusObj instanceof String) {
+                    try {
+                        nursingContent.setStatus(Integer.parseInt((String) statusObj));
+                    } catch (NumberFormatException e) {
+                        // 忽略无法转换的值
+                    }
+                }
+            }
+            
             boolean success = nursingContentService.save(nursingContent);
             result.put("success", success);
             if (success) {
@@ -410,6 +498,7 @@ public class NursingController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "添加护理内容失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }
@@ -418,10 +507,83 @@ public class NursingController {
      * 更新护理内容
      */
     @PutMapping({"/contents/{id}", "/content/{id}"})
-    public Map<String, Object> updateNursingContent(@PathVariable("id") Integer id, @RequestBody NursingContent nursingContent) {
+    public Map<String, Object> updateNursingContent(@PathVariable("id") Integer id, @RequestBody Map<String, Object> request) {
         Map<String, Object> result = new HashMap<>();
         try {
-            nursingContent.setId(id);
+            // 获取要更新的护理内容
+            NursingContent nursingContent = nursingContentService.getById(id);
+            if (nursingContent == null) {
+                result.put("success", false);
+                result.put("message", "更新护理内容失败：护理内容不存在");
+                return result;
+            }
+            
+            // 手动处理各个字段的更新
+            if (request.containsKey("name")) {
+                nursingContent.setName((String) request.get("name"));
+            }
+            
+            // 处理护理类型转换
+            if (request.containsKey("category")) {
+                Object categoryObj = request.get("category");
+                if (categoryObj instanceof Integer) {
+                    nursingContent.setCategory((Integer) categoryObj);
+                } else if (categoryObj instanceof String) {
+                    // 处理字符串类型的护理类型，如"日常护理"、"医疗护理"等
+                    String categoryStr = (String) categoryObj;
+                    // 根据前端传递的字符串值转换为对应的数字
+                    switch (categoryStr) {
+                        case "日常护理":
+                            nursingContent.setCategory(1);
+                            break;
+                        case "医疗护理":
+                            nursingContent.setCategory(2);
+                            break;
+                        case "康复训练":
+                            nursingContent.setCategory(3);
+                            break;
+                        default:
+                            // 如果是数字字符串，直接转换
+                            try {
+                                nursingContent.setCategory(Integer.parseInt(categoryStr));
+                            } catch (NumberFormatException e) {
+                                // 忽略无法转换的值
+                            }
+                            break;
+                    }
+                }
+            }
+            
+            // 处理适用护理级别 - 同时支持applicableLevel和applicable_level两种字段名
+            String applicableLevel = null;
+            if (request.containsKey("applicableLevel")) {
+                applicableLevel = (String) request.get("applicableLevel");
+            } else if (request.containsKey("applicable_level")) {
+                applicableLevel = (String) request.get("applicable_level");
+            } else if (request.containsKey("适用护理级别")) {
+                applicableLevel = (String) request.get("适用护理级别");
+            }
+            nursingContent.setApplicableLevel(applicableLevel);
+            
+            // 处理内容描述
+            if (request.containsKey("description")) {
+                nursingContent.setDescription((String) request.get("description"));
+            }
+            
+            // 处理状态
+            if (request.containsKey("status")) {
+                Object statusObj = request.get("status");
+                if (statusObj instanceof Integer) {
+                    nursingContent.setStatus((Integer) statusObj);
+                } else if (statusObj instanceof String) {
+                    try {
+                        nursingContent.setStatus(Integer.parseInt((String) statusObj));
+                    } catch (NumberFormatException e) {
+                        // 忽略无法转换的值
+                    }
+                }
+            }
+            
             boolean success = nursingContentService.updateById(nursingContent);
             result.put("success", success);
             if (success) {
@@ -432,6 +594,7 @@ public class NursingController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "更新护理内容失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }
@@ -440,14 +603,103 @@ public class NursingController {
      * 更新护理内容（从请求体获取ID）
      */
     @PutMapping({"/contents/update", "/content/update"})
-    public Map<String, Object> updateNursingContent(@RequestBody NursingContent nursingContent) {
+    public Map<String, Object> updateNursingContent(@RequestBody Map<String, Object> request) {
         Map<String, Object> result = new HashMap<>();
         try {
-            if (nursingContent.getId() == null) {
+            if (!request.containsKey("id")) {
                 result.put("success", false);
                 result.put("message", "更新护理内容失败：ID不能为空");
                 return result;
             }
+            
+            Integer id = null;
+            Object idObj = request.get("id");
+            if (idObj instanceof Integer) {
+                id = (Integer) idObj;
+            } else if (idObj instanceof String) {
+                try {
+                    id = Integer.parseInt((String) idObj);
+                } catch (NumberFormatException e) {
+                    result.put("success", false);
+                    result.put("message", "更新护理内容失败：ID格式不正确");
+                    return result;
+                }
+            }
+            
+            // 获取要更新的护理内容
+            NursingContent nursingContent = nursingContentService.getById(id);
+            if (nursingContent == null) {
+                result.put("success", false);
+                result.put("message", "更新护理内容失败：护理内容不存在");
+                return result;
+            }
+            
+            // 手动处理各个字段的更新
+            if (request.containsKey("name")) {
+                nursingContent.setName((String) request.get("name"));
+            }
+            
+            // 处理护理类型转换
+            if (request.containsKey("category")) {
+                Object categoryObj = request.get("category");
+                if (categoryObj instanceof Integer) {
+                    nursingContent.setCategory((Integer) categoryObj);
+                } else if (categoryObj instanceof String) {
+                    // 处理字符串类型的护理类型，如"日常护理"、"医疗护理"等
+                    String categoryStr = (String) categoryObj;
+                    // 根据前端传递的字符串值转换为对应的数字
+                    switch (categoryStr) {
+                        case "日常护理":
+                            nursingContent.setCategory(1);
+                            break;
+                        case "医疗护理":
+                            nursingContent.setCategory(2);
+                            break;
+                        case "康复训练":
+                            nursingContent.setCategory(3);
+                            break;
+                        default:
+                            // 如果是数字字符串，直接转换
+                            try {
+                                nursingContent.setCategory(Integer.parseInt(categoryStr));
+                            } catch (NumberFormatException e) {
+                                // 忽略无法转换的值
+                            }
+                            break;
+                    }
+                }
+            }
+            
+            // 处理适用护理级别 - 同时支持applicableLevel和applicable_level两种字段名
+            String applicableLevel = null;
+            if (request.containsKey("applicableLevel")) {
+                applicableLevel = (String) request.get("applicableLevel");
+            } else if (request.containsKey("applicable_level")) {
+                applicableLevel = (String) request.get("applicable_level");
+            } else if (request.containsKey("适用护理级别")) {
+                applicableLevel = (String) request.get("适用护理级别");
+            }
+            nursingContent.setApplicableLevel(applicableLevel);
+            
+            // 处理内容描述
+            if (request.containsKey("description")) {
+                nursingContent.setDescription((String) request.get("description"));
+            }
+            
+            // 处理状态
+            if (request.containsKey("status")) {
+                Object statusObj = request.get("status");
+                if (statusObj instanceof Integer) {
+                    nursingContent.setStatus((Integer) statusObj);
+                } else if (statusObj instanceof String) {
+                    try {
+                        nursingContent.setStatus(Integer.parseInt((String) statusObj));
+                    } catch (NumberFormatException e) {
+                        // 忽略无法转换的值
+                    }
+                }
+            }
+            
             boolean success = nursingContentService.updateById(nursingContent);
             result.put("success", success);
             if (success) {
@@ -458,6 +710,7 @@ public class NursingController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "更新护理内容失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }
@@ -465,7 +718,7 @@ public class NursingController {
     /**
      * 删除护理内容
      */
-    @DeleteMapping({"/contents/{id}", "/content/{id}"})
+    @DeleteMapping({"/contents/{id}", "/content/{id}", "/content/delete/{id}"})
     public Map<String, Object> deleteNursingContent(@PathVariable("id") Integer id) {
         Map<String, Object> result = new HashMap<>();
         try {
