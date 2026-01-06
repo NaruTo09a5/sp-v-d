@@ -195,14 +195,17 @@ public class ResidentController {
                     bedService.updateById(bed);
                 }
                 
-                // 处理健康信息
+                // 处理健康信息 - 无论是否提供健康信息，都创建健康档案
+                HealthRecord healthRecord = new HealthRecord();
+                healthRecord.setResidentId(resident.getId());
+                healthRecord.setResidentName(resident.getName());
+                healthRecord.setRoomNumber(resident.getRoomNumber());
+                healthRecord.setBedNumber(resident.getBedNumber());
+                healthRecord.setUpdateTime(new Date());
+                
+                // 如果提供了健康信息，填充相应字段
                 if (data.containsKey("healthRecord")) {
                     Map<String, Object> healthData = (Map<String, Object>) data.get("healthRecord");
-                    HealthRecord healthRecord = new HealthRecord();
-                    healthRecord.setResidentId(resident.getId());
-                    healthRecord.setResidentName(resident.getName());
-                    healthRecord.setRoomNumber(resident.getRoomNumber());
-                    healthRecord.setBedNumber(resident.getBedNumber());
                     healthRecord.setMedicalHistory((String) healthData.get("medicalHistory"));
                     healthRecord.setAllergyHistory((String) healthData.get("allergyHistory"));
                     healthRecord.setBloodType((String) healthData.get("bloodType"));
@@ -235,10 +238,10 @@ public class ResidentController {
                     }
                     
                     healthRecord.setHealthNotes((String) healthData.get("healthNotes"));
-                    healthRecord.setUpdateTime(new Date());
-                    
-                    healthRecordService.save(healthRecord);
                 }
+                
+                // 保存健康档案
+                healthRecordService.save(healthRecord);
                 
                 result.put("message", "添加入住登记成功");
             } else {
