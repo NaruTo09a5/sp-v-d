@@ -15,6 +15,7 @@ public interface RoomsService extends IService<Rooms> {
     List<Rooms> getAllRooms();
     List<Rooms> getRoomsByCondition(String roomNumber, String roomType, Integer status);
     Boolean addRoom(Rooms room);
+    void createRoomWithBeds(Rooms room);
     Boolean updateRoom(Rooms room);
     Boolean deleteRoom(Integer roomId);
     Boolean updateRoomStatus(Integer roomId, Integer status);

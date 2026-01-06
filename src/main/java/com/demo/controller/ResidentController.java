@@ -1,13 +1,20 @@
 package com.demo.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.demo.pojo.Resident;
 import com.demo.pojo.ResidentHistory;
+import com.demo.pojo.Bed;
+import com.demo.pojo.HealthRecord;
 import com.demo.service.ResidentService;
 import com.demo.service.ResidentHistoryService;
+import com.demo.service.BedService;
+import com.demo.service.HealthRecordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -18,11 +25,57 @@ import java.util.Map;
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class ResidentController {
 
+    /**
+     * 解析日期字符串为Date对象
+     * @param dateStr 日期字符串
+     * @return Date对象
+     */
+    private Date parseDate(Object dateStr) {
+        if (dateStr == null) {
+            return null;
+        }
+        
+        if (dateStr instanceof Date) {
+            return (Date) dateStr;
+        }
+        
+        String dateString = dateStr.toString();
+        if (dateString.isEmpty()) {
+            return null;
+        }
+        
+        // 支持多种日期格式
+        String[] formats = {
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",  // ISO格式
+            "yyyy-MM-dd'T'HH:mm:ss",        // ISO格式（无毫秒）
+            "yyyy-MM-dd",                  // 简单日期格式
+            "yyyy/MM/dd",                  // 斜杠分隔格式
+            "MM/dd/yyyy"                   // 月/日/年格式
+        };
+        
+        for (String format : formats) {
+            try {
+                SimpleDateFormat sdf = new SimpleDateFormat(format);
+                return sdf.parse(dateString);
+            } catch (ParseException e) {
+                // 尝试下一种格式
+            }
+        }
+        
+        return null;
+    }
+
     @Autowired
     private ResidentService residentService;
     
     @Autowired
     private ResidentHistoryService residentHistoryService;
+    
+    @Autowired
+    private BedService bedService;
+    
+    @Autowired
+    private HealthRecordService healthRecordService;
 
     /**
      * 获取入住登记列表（支持分页、姓名和身份证号搜索）
@@ -96,16 +149,102 @@ public class ResidentController {
      * 添加入住登记
      */
     @PostMapping("/add")
-    public Map<String, Object> addResident(@RequestBody Resident resident) {
+    public Map<String, Object> addResident(@RequestBody Map<String, Object> data) {
         Map<String, Object> result = new HashMap<>();
         try {
+            // 解析入住信息
+            Resident resident = new Resident();
+            resident.setName((String) data.get("name"));
+            resident.setIdCard((String) data.get("idCard"));
+            resident.setGender((String) data.get("gender"));
+            
+            // 处理年龄字段，支持字符串和数字类型
+            Object ageObj = data.get("age");
+            if (ageObj != null) {
+                if (ageObj instanceof Integer) {
+                    resident.setAge((Integer) ageObj);
+                } else if (ageObj instanceof String) {
+                    try {
+                        resident.setAge(Integer.parseInt((String) ageObj));
+                    } catch (NumberFormatException e) {
+                        resident.setAge(0);
+                    }
+                }
+            }
+            
+            resident.setPhone((String) data.get("phone"));
+            resident.setEmergencyContact((String) data.get("emergencyContact"));
+            resident.setEmergencyPhone((String) data.get("emergencyPhone"));
+            resident.setEntryDate(parseDate(data.get("entryDate")));
+            resident.setRoomNumber((String) data.get("roomNumber"));
+            resident.setBedNumber((String) data.get("bedNumber"));
+            resident.setStatus((String) data.get("status"));
+            
+            // 保存入住信息
             boolean success = residentService.save(resident);
-            result.put("success", success);
             if (success) {
+                // 查找对应的床位（根据床位号和房间号）
+                LambdaQueryWrapper<Bed> bedWrapper = new LambdaQueryWrapper<>();
+                bedWrapper.eq(Bed::getBedNumber, resident.getBedNumber());
+                Bed bed = bedService.getOne(bedWrapper);
+                
+                // 将床位设置为已占用状态
+                if (bed != null) {
+                    bed.setStatus(2); // 2表示已占用（与数据库一致）
+                    bed.setResidentId(resident.getId());
+                    bedService.updateById(bed);
+                }
+                
+                // 处理健康信息
+                if (data.containsKey("healthRecord")) {
+                    Map<String, Object> healthData = (Map<String, Object>) data.get("healthRecord");
+                    HealthRecord healthRecord = new HealthRecord();
+                    healthRecord.setResidentId(resident.getId());
+                    healthRecord.setResidentName(resident.getName());
+                    healthRecord.setRoomNumber(resident.getRoomNumber());
+                    healthRecord.setBedNumber(resident.getBedNumber());
+                    healthRecord.setMedicalHistory((String) healthData.get("medicalHistory"));
+                    healthRecord.setAllergyHistory((String) healthData.get("allergyHistory"));
+                    healthRecord.setBloodType((String) healthData.get("bloodType"));
+                    
+                    // 处理身高和体重字段，支持字符串和数字类型
+                    Object heightObj = healthData.get("height");
+                    if (heightObj != null) {
+                        if (heightObj instanceof Double) {
+                            healthRecord.setHeight((Double) heightObj);
+                        } else if (heightObj instanceof String) {
+                            try {
+                                healthRecord.setHeight(Double.parseDouble((String) heightObj));
+                            } catch (NumberFormatException e) {
+                                healthRecord.setHeight(0.0);
+                            }
+                        }
+                    }
+                    
+                    Object weightObj = healthData.get("weight");
+                    if (weightObj != null) {
+                        if (weightObj instanceof Double) {
+                            healthRecord.setWeight((Double) weightObj);
+                        } else if (weightObj instanceof String) {
+                            try {
+                                healthRecord.setWeight(Double.parseDouble((String) weightObj));
+                            } catch (NumberFormatException e) {
+                                healthRecord.setWeight(0.0);
+                            }
+                        }
+                    }
+                    
+                    healthRecord.setHealthNotes((String) healthData.get("healthNotes"));
+                    healthRecord.setUpdateTime(new Date());
+                    
+                    healthRecordService.save(healthRecord);
+                }
+                
                 result.put("message", "添加入住登记成功");
             } else {
                 result.put("message", "添加入住登记失败");
             }
+            result.put("success", success);
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "添加入住登记失败：" + e.getMessage());
@@ -117,15 +256,186 @@ public class ResidentController {
      * 更新入住登记
      */
     @PutMapping("/update")
-    public Map<String, Object> updateResident(@RequestBody Resident resident) {
+    public Map<String, Object> updateResident(@RequestBody Map<String, Object> data) {
         Map<String, Object> result = new HashMap<>();
         try {
+            // 解析入住信息
+            Integer residentId = (Integer) data.get("id");
+            if (residentId == null) {
+                result.put("success", false);
+                result.put("message", "入住登记ID不能为空");
+                return result;
+            }
+            
+            // 获取原始入住信息
+            Resident originalResident = residentService.getById(residentId);
+            if (originalResident == null) {
+                result.put("success", false);
+                result.put("message", "入住登记不存在");
+                return result;
+            }
+            
+            // 更新入住信息
+            Resident resident = new Resident();
+            resident.setId(residentId);
+            resident.setName((String) data.get("name"));
+            resident.setIdCard((String) data.get("idCard"));
+            resident.setGender((String) data.get("gender"));
+            
+            // 处理年龄字段，支持字符串和数字类型
+            Object ageObj = data.get("age");
+            if (ageObj != null) {
+                if (ageObj instanceof Integer) {
+                    resident.setAge((Integer) ageObj);
+                } else if (ageObj instanceof String) {
+                    try {
+                        resident.setAge(Integer.parseInt((String) ageObj));
+                    } catch (NumberFormatException e) {
+                        resident.setAge(0);
+                    }
+                }
+            }
+            
+            resident.setPhone((String) data.get("phone"));
+            resident.setEmergencyContact((String) data.get("emergencyContact"));
+            resident.setEmergencyPhone((String) data.get("emergencyPhone"));
+            resident.setEntryDate(parseDate(data.get("entryDate")));
+            resident.setExitDate(parseDate(data.get("exitDate")));
+            resident.setRoomNumber((String) data.get("roomNumber"));
+            resident.setBedNumber((String) data.get("bedNumber"));
+            resident.setStatus((String) data.get("status"));
+            
             boolean success = residentService.updateById(resident);
-            result.put("success", success);
+            
             if (success) {
+                // 检查房间号或床位号是否发生变化
+                if (!originalResident.getRoomNumber().equals(resident.getRoomNumber()) || 
+                    !originalResident.getBedNumber().equals(resident.getBedNumber())) {
+                    
+                    // 1. 查找老人当前占用的所有床位
+                    LambdaQueryWrapper<Bed> oldBedWrapper = new LambdaQueryWrapper<>();
+                    oldBedWrapper.eq(Bed::getResidentId, resident.getId());
+                    List<Bed> oldBeds = bedService.list(oldBedWrapper);
+                    
+                    // 2. 将原床位设置为可用状态
+                    for (Bed oldBed : oldBeds) {
+                        oldBed.setStatus(0); // 0表示空闲（与数据库一致）
+                        oldBed.setResidentId(null);
+                        bedService.updateById(oldBed);
+                    }
+                    
+                    // 3. 查找新床位（根据床位号）
+                    LambdaQueryWrapper<Bed> newBedWrapper = new LambdaQueryWrapper<>();
+                    newBedWrapper.eq(Bed::getBedNumber, resident.getBedNumber());
+                    Bed newBed = bedService.getOne(newBedWrapper);
+                    
+                    // 4. 将新床位设置为已占用状态
+                    if (newBed != null) {
+                        newBed.setStatus(2); // 2表示已占用（与数据库一致）
+                        newBed.setResidentId(resident.getId());
+                        bedService.updateById(newBed);
+                    }
+                }
+                
+                // 处理健康信息
+                if (data.containsKey("healthRecord")) {
+                    Map<String, Object> healthData = (Map<String, Object>) data.get("healthRecord");
+                    
+                    // 查找现有的健康档案
+                    LambdaQueryWrapper<HealthRecord> healthWrapper = new LambdaQueryWrapper<>();
+                    healthWrapper.eq(HealthRecord::getResidentId, residentId);
+                    HealthRecord existingHealthRecord = healthRecordService.getOne(healthWrapper);
+                    
+                    if (existingHealthRecord != null) {
+                        // 更新现有健康档案
+                        existingHealthRecord.setResidentName(resident.getName());
+                        existingHealthRecord.setRoomNumber(resident.getRoomNumber());
+                        existingHealthRecord.setBedNumber(resident.getBedNumber());
+                        existingHealthRecord.setMedicalHistory((String) healthData.get("medicalHistory"));
+                        existingHealthRecord.setAllergyHistory((String) healthData.get("allergyHistory"));
+                        existingHealthRecord.setBloodType((String) healthData.get("bloodType"));
+                        
+                        // 处理身高和体重字段，支持字符串和数字类型
+                        Object heightObj = healthData.get("height");
+                        if (heightObj != null) {
+                            if (heightObj instanceof Double) {
+                                existingHealthRecord.setHeight((Double) heightObj);
+                            } else if (heightObj instanceof String) {
+                                try {
+                                    existingHealthRecord.setHeight(Double.parseDouble((String) heightObj));
+                                } catch (NumberFormatException e) {
+                                    existingHealthRecord.setHeight(0.0);
+                                }
+                            }
+                        }
+                        
+                        Object weightObj = healthData.get("weight");
+                        if (weightObj != null) {
+                            if (weightObj instanceof Double) {
+                                existingHealthRecord.setWeight((Double) weightObj);
+                            } else if (weightObj instanceof String) {
+                                try {
+                                    existingHealthRecord.setWeight(Double.parseDouble((String) weightObj));
+                                } catch (NumberFormatException e) {
+                                    existingHealthRecord.setWeight(0.0);
+                                }
+                            }
+                        }
+                        
+                        existingHealthRecord.setHealthNotes((String) healthData.get("healthNotes"));
+                        existingHealthRecord.setUpdateTime(new Date());
+                        
+                        healthRecordService.updateById(existingHealthRecord);
+                    } else {
+                        // 创建新健康档案
+                        HealthRecord healthRecord = new HealthRecord();
+                        healthRecord.setResidentId(resident.getId());
+                        healthRecord.setResidentName(resident.getName());
+                        healthRecord.setRoomNumber(resident.getRoomNumber());
+                        healthRecord.setBedNumber(resident.getBedNumber());
+                        healthRecord.setMedicalHistory((String) healthData.get("medicalHistory"));
+                        healthRecord.setAllergyHistory((String) healthData.get("allergyHistory"));
+                        healthRecord.setBloodType((String) healthData.get("bloodType"));
+                        
+                        // 处理身高和体重字段，支持字符串和数字类型
+                        Object heightObj = healthData.get("height");
+                        if (heightObj != null) {
+                            if (heightObj instanceof Double) {
+                                healthRecord.setHeight((Double) heightObj);
+                            } else if (heightObj instanceof String) {
+                                try {
+                                    healthRecord.setHeight(Double.parseDouble((String) heightObj));
+                                } catch (NumberFormatException e) {
+                                    healthRecord.setHeight(0.0);
+                                }
+                            }
+                        }
+                        
+                        Object weightObj = healthData.get("weight");
+                        if (weightObj != null) {
+                            if (weightObj instanceof Double) {
+                                healthRecord.setWeight((Double) weightObj);
+                            } else if (weightObj instanceof String) {
+                                try {
+                                    healthRecord.setWeight(Double.parseDouble((String) weightObj));
+                                } catch (NumberFormatException e) {
+                                    healthRecord.setWeight(0.0);
+                                }
+                            }
+                        }
+                        
+                        healthRecord.setHealthNotes((String) healthData.get("healthNotes"));
+                        healthRecord.setUpdateTime(new Date());
+                        
+                        healthRecordService.save(healthRecord);
+                    }
+                }
+                
                 result.put("message", "更新入住登记成功");
+                result.put("success", true);
             } else {
                 result.put("message", "更新入住登记失败");
+                result.put("success", false);
             }
         } catch (Exception e) {
             result.put("success", false);
@@ -186,6 +496,28 @@ public class ResidentController {
     }
     
     /**
+     * 根据老人ID获取健康信息
+     */
+    @GetMapping("/health/{residentId}")
+    public Map<String, Object> getHealthByResidentId(@PathVariable("residentId") Integer residentId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 查找老人的健康档案
+            LambdaQueryWrapper<HealthRecord> healthWrapper = new LambdaQueryWrapper<>();
+            healthWrapper.eq(HealthRecord::getResidentId, residentId);
+            HealthRecord healthRecord = healthRecordService.getOne(healthWrapper);
+            
+            result.put("success", true);
+            result.put("data", healthRecord);
+            result.put("message", "获取健康信息成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取健康信息失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
      * 获取入住历史列表（支持分页、姓名和床位号搜索）
      */
     @GetMapping("/history")
@@ -208,6 +540,29 @@ public class ResidentController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "获取入住历史列表失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 老人出院操作
+     */
+    @PostMapping("/discharge")
+    public Map<String, Object> dischargeResident(
+            @RequestParam(name = "residentId") Integer residentId,
+            @RequestParam(name = "reason") String reason,
+            @RequestParam(name = "operator") String operator) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            residentService.dischargeResident(residentId, reason, operator);
+            result.put("success", true);
+            result.put("message", "出院操作成功");
+        } catch (RuntimeException e) {
+            result.put("success", false);
+            result.put("message", e.getMessage());
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "出院操作失败：" + e.getMessage());
         }
         return result;
     }

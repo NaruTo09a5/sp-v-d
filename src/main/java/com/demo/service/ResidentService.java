@@ -25,4 +25,12 @@ public interface ResidentService extends IService<Resident> {
      * @return 入住登记列表
      */
     List<Resident> getAll();
+    
+    /**
+     * 老人出院操作
+     * @param residentId 老人ID
+     * @param reason 出院原因
+     * @param operator 操作人
+     */
+    void dischargeResident(Integer residentId, String reason, String operator);
 }

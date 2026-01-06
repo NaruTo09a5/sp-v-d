@@ -140,13 +140,9 @@ public class RoomsController {
     public Map<String, Object> addRoom(@RequestBody Rooms room) {
         Map<String, Object> result = new HashMap<>();
         try {
-            Boolean success = roomsService.addRoom(room);
-            result.put("success", success);
-            if (success) {
-                result.put("message", "添加成功");
-            } else {
-                result.put("message", "添加失败");
-            }
+            roomsService.createRoomWithBeds(room);
+            result.put("success", true);
+            result.put("message", "添加成功");
         } catch (RuntimeException e) {
             result.put("success", false);
             result.put("message", e.getMessage());

@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.ArrayList;
 
 /**
  * @author 11516
@@ -114,6 +115,50 @@ public class RoomsServiceImpl extends ServiceImpl<RoomsMapper, Rooms> implements
             }
         }
         return result > 0;
+    }
+
+    @Override
+    @Transactional
+    public void createRoomWithBeds(Rooms room) {
+        // 检查房间号是否已存在
+        LambdaQueryWrapper<Rooms> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Rooms::getRoomNumber, room.getRoomNumber());
+        Long count = roomsMapper.selectCount(wrapper);
+        if (count > 0) {
+            throw new RuntimeException("房间号已存在");
+        }
+
+        // 设置默认状态为空闲
+        if (room.getStatus() == null) {
+            room.setStatus(0);
+        }
+
+        // 1. 先保存房间
+        this.save(room);
+
+        // 2. 拿到房间ID（这一步非常关键）
+        Integer roomId = room.getId();
+
+        // 3. 根据床位数生成床位
+        int bedCount = room.getBedCount();
+
+        List<Bed> beds = new ArrayList<>();
+
+        for (int i = 0; i < bedCount; i++) {
+            Bed bed = new Bed();
+            bed.setRoomId(roomId);
+            bed.setResidentId(null);
+            bed.setStatus(0);
+
+            // A / B / C / D ...
+            char suffix = (char) ('A' + i);
+            bed.setBedNumber(room.getRoomNumber() + "-" + suffix);
+
+            beds.add(bed);
+        }
+
+        // 4. 批量插入床位
+        bedService.saveBatch(beds);
     }
 
     @Override

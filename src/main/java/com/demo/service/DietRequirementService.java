@@ -25,5 +25,5 @@ public interface DietRequirementService extends IService<DietRequirement> {
      * @param dietType 膳食类型（可选，用于筛选）
      * @return 膳食需求列表
      */
-    List<DietRequirement> getAll(@Param("dietType") String dietType);
+    List<DietRequirement> getAll(String dietType);
 }
