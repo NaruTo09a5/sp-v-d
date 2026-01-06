@@ -10,6 +10,7 @@ import com.demo.service.NursingRecordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,7 +20,7 @@ import java.util.Map;
  * 护理管理Controller
  */
 @RestController
-@RequestMapping("/nursing")
+@RequestMapping({"/nursing", "/api/nursing"})
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class NursingController {
 
@@ -34,10 +35,59 @@ public class NursingController {
 
     // ================== 护理级别管理 ==================
 
+    // 完全独立的路径设计，避免任何冲突
+    
+    /**
+     * 获取护理级别选项（用于前端下拉选择，返回value-label格式）
+     */
+    @GetMapping("/nursing-level-options")
+    public Map<String, Object> getNursingLevelOptions() {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<NursingLevel> allLevels = nursingLevelService.getAll();
+            
+            // 转换为前端所需的value-label格式
+            List<Map<String, Object>> options = new ArrayList<>();
+            for (NursingLevel level : allLevels) {
+                Map<String, Object> option = new HashMap<>();
+                option.put("value", level.getLevel()); // 使用level字段作为值
+                option.put("label", level.getName());   // 使用name字段作为显示文本
+                options.add(option);
+            }
+            
+            result.put("success", true);
+            result.put("data", options);
+            result.put("message", "获取护理级别选项成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取护理级别选项失败：" + e.getMessage());
+            e.printStackTrace();
+        }
+        return result;
+    }
+    
+    /**
+     * 获取所有护理级别（用于下拉选择）
+     */
+    @GetMapping("/nursing-level-all")
+    public Map<String, Object> getAllNursingLevels() {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<NursingLevel> allLevels = nursingLevelService.getAll();
+            result.put("success", true);
+            result.put("data", allLevels);
+            result.put("message", "获取所有护理级别成功");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取所有护理级别失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
     /**
      * 获取护理级别列表（支持分页、名称搜索）
      */
-    @GetMapping({"/levels", "/level/list"})
+    @GetMapping({"/level/list", "/levels"})
     public Map<String, Object> getNursingLevels(
             @RequestParam(name = "name", defaultValue = "") String name,
             @RequestParam(name = "page", defaultValue = "1") Integer page,
@@ -59,11 +109,11 @@ public class NursingController {
         }
         return result;
     }
-
+    
     /**
      * 根据ID获取护理级别
      */
-    @GetMapping({"/levels/{id}", "/level/{id}"})
+    @GetMapping({"/level/{id}", "/levels/{id}"})
     public Map<String, Object> getNursingLevelById(@PathVariable("id") Integer id) {
         Map<String, Object> result = new HashMap<>();
         try {
@@ -86,10 +136,34 @@ public class NursingController {
     /**
      * 添加护理级别
      */
-    @PostMapping({"/levels", "/level"})
-    public Map<String, Object> addNursingLevel(@RequestBody NursingLevel nursingLevel) {
+    @PostMapping({"/levels", "/level", "/level/add"})
+    public Map<String, Object> addNursingLevel(@RequestBody Map<String, Object> request) {
         Map<String, Object> result = new HashMap<>();
         try {
+            // 转换请求参数
+            NursingLevel nursingLevel = new NursingLevel();
+            nursingLevel.setName((String) request.get("name"));
+
+            // 直接使用字符串级别值
+            nursingLevel.setLevel((String) request.get("level"));
+
+            nursingLevel.setDescription((String) request.get("description"));
+
+            // 处理基础费用 - 转换为BigDecimal
+            Object baseCostObj = request.get("baseCost");
+            BigDecimal baseCost;
+            if (baseCostObj instanceof String) {
+                baseCost = new BigDecimal((String) baseCostObj);
+            } else if (baseCostObj instanceof Number) {
+                baseCost = new BigDecimal(baseCostObj.toString());
+            } else {
+                baseCost = BigDecimal.ZERO;
+            }
+            nursingLevel.setBaseCost(baseCost);
+
+            // 设置默认状态
+            nursingLevel.setStatus(1);
+
             boolean success = nursingLevelService.save(nursingLevel);
             result.put("success", success);
             if (success) {
@@ -100,6 +174,7 @@ public class NursingController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "添加护理级别失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }
@@ -108,10 +183,51 @@ public class NursingController {
      * 更新护理级别
      */
     @PutMapping({"/levels/{id}", "/level/{id}"})
-    public Map<String, Object> updateNursingLevel(@PathVariable("id") Integer id, @RequestBody NursingLevel nursingLevel) {
+    public Map<String, Object> updateNursingLevel(@PathVariable("id") Integer id, @RequestBody Map<String, Object> request) {
         Map<String, Object> result = new HashMap<>();
         try {
-            nursingLevel.setId(id);
+            // 转换请求参数
+            NursingLevel nursingLevel = nursingLevelService.getById(id);
+            if (nursingLevel == null) {
+                result.put("success", false);
+                result.put("message", "更新护理级别失败：护理级别不存在");
+                return result;
+            }
+            
+            // 更新级别名称
+            if (request.containsKey("name")) {
+                nursingLevel.setName((String) request.get("name"));
+            }
+            
+            // 直接使用字符串级别值
+            if (request.containsKey("level")) {
+                nursingLevel.setLevel((String) request.get("level"));
+            }
+            
+            // 更新级别描述
+            if (request.containsKey("description")) {
+                nursingLevel.setDescription((String) request.get("description"));
+            }
+            
+            // 处理基础费用 - 转换为BigDecimal
+            if (request.containsKey("baseCost")) {
+                Object baseCostObj = request.get("baseCost");
+                BigDecimal baseCost;
+                if (baseCostObj instanceof String) {
+                    baseCost = new BigDecimal((String) baseCostObj);
+                } else if (baseCostObj instanceof Number) {
+                    baseCost = new BigDecimal(baseCostObj.toString());
+                } else {
+                    baseCost = BigDecimal.ZERO;
+                }
+                nursingLevel.setBaseCost(baseCost);
+            }
+            
+            // 更新状态
+            if (request.containsKey("status")) {
+                nursingLevel.setStatus(((Number) request.get("status")).intValue());
+            }
+            
             boolean success = nursingLevelService.updateById(nursingLevel);
             result.put("success", success);
             if (success) {
@@ -122,6 +238,7 @@ public class NursingController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "更新护理级别失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }
@@ -130,14 +247,58 @@ public class NursingController {
      * 更新护理级别（从请求体获取ID）
      */
     @PutMapping({"/levels/update", "/level/update"})
-    public Map<String, Object> updateNursingLevel(@RequestBody NursingLevel nursingLevel) {
+    public Map<String, Object> updateNursingLevel(@RequestBody Map<String, Object> request) {
         Map<String, Object> result = new HashMap<>();
         try {
-            if (nursingLevel.getId() == null) {
+            if (!request.containsKey("id")) {
                 result.put("success", false);
                 result.put("message", "更新护理级别失败：ID不能为空");
                 return result;
             }
+            
+            Integer id = ((Number) request.get("id")).intValue();
+            // 转换请求参数
+            NursingLevel nursingLevel = nursingLevelService.getById(id);
+            if (nursingLevel == null) {
+                result.put("success", false);
+                result.put("message", "更新护理级别失败：护理级别不存在");
+                return result;
+            }
+            
+            // 更新级别名称
+            if (request.containsKey("name")) {
+                nursingLevel.setName((String) request.get("name"));
+            }
+            
+            // 直接使用字符串级别值
+            if (request.containsKey("level")) {
+                nursingLevel.setLevel((String) request.get("level"));
+            }
+            
+            // 更新级别描述
+            if (request.containsKey("description")) {
+                nursingLevel.setDescription((String) request.get("description"));
+            }
+            
+            // 处理基础费用 - 转换为BigDecimal
+            if (request.containsKey("baseCost")) {
+                Object baseCostObj = request.get("baseCost");
+                BigDecimal baseCost;
+                if (baseCostObj instanceof String) {
+                    baseCost = new BigDecimal((String) baseCostObj);
+                } else if (baseCostObj instanceof Number) {
+                    baseCost = new BigDecimal(baseCostObj.toString());
+                } else {
+                    baseCost = BigDecimal.ZERO;
+                }
+                nursingLevel.setBaseCost(baseCost);
+            }
+            
+            // 更新状态
+            if (request.containsKey("status")) {
+                nursingLevel.setStatus(((Number) request.get("status")).intValue());
+            }
+            
             boolean success = nursingLevelService.updateById(nursingLevel);
             result.put("success", success);
             if (success) {
@@ -148,6 +309,7 @@ public class NursingController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "更新护理级别失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }
@@ -155,20 +317,26 @@ public class NursingController {
     /**
      * 删除护理级别
      */
-    @DeleteMapping({"/levels/{id}", "/level/{id}"})
+    @DeleteMapping({"/levels/{id}", "/level/{id}", "/level/delete/{id}"})
     public Map<String, Object> deleteNursingLevel(@PathVariable("id") Integer id) {
         Map<String, Object> result = new HashMap<>();
         try {
+            // 确保使用正确的删除方法
             boolean success = nursingLevelService.removeById(id);
             result.put("success", success);
             if (success) {
                 result.put("message", "删除护理级别成功");
+                // 确保返回的数据结构一致
+                result.put("data", null);
             } else {
-                result.put("message", "删除护理级别失败");
+                result.put("message", "删除护理级别失败：未找到对应记录");
+                result.put("data", null);
             }
         } catch (Exception e) {
+            e.printStackTrace();
             result.put("success", false);
             result.put("message", "删除护理级别失败：" + e.getMessage());
+            result.put("data", null);
         }
         return result;
     }
