@@ -22,4 +22,11 @@ public interface BloodSugarService extends IService<BloodSugar> {
      * @return 是否添加成功
      */
     boolean addBloodSugarRecord(BloodSugar bloodSugar);
+
+    /**
+     * 根据老人ID获取血糖记录
+     * @param residentId 老人ID
+     * @return 血糖记录列表
+     */
+    List<BloodSugar> getBloodSugarRecordsByResidentId(Integer residentId);
 }

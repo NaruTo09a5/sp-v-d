@@ -41,6 +41,12 @@ public class NursingContent implements Serializable {
     private Integer parentId;
 
     /**
+     * 适用护理级别
+     */
+    @TableField("applicable_level")
+    private String applicableLevel;
+
+    /**
      * 内容描述
      */
     private String description;

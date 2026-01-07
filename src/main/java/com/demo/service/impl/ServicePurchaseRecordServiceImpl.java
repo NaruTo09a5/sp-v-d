@@ -1,5 +1,6 @@
 package com.demo.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -22,7 +23,7 @@ public class ServicePurchaseRecordServiceImpl extends ServiceImpl<ServicePurchas
      * @return 分页结果
      */
     @Override
-    public Page<ServicePurchaseRecord> getPurchaseRecordList(String residentName, Integer page, Integer pageSize) {
+    public IPage<ServicePurchaseRecord> getPurchaseRecordList(String residentName, Integer page, Integer pageSize) {
         Page<ServicePurchaseRecord> recordPage = new Page<>(page, pageSize);
         LambdaQueryWrapper<ServicePurchaseRecord> wrapper = new LambdaQueryWrapper<>();
         

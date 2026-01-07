@@ -32,4 +32,14 @@ public class BloodPressureServiceImpl extends ServiceImpl<BloodPressureMapper, B
     public boolean addBloodPressureRecord(BloodPressure bloodPressure) {
         return this.save(bloodPressure);
     }
+
+    /**
+     * 根据老人ID获取血压记录
+     * @param residentId 老人ID
+     * @return 血压记录列表
+     */
+    @Override
+    public List<BloodPressure> getBloodPressureRecordsByResidentId(Integer residentId) {
+        return this.lambdaQuery().eq(BloodPressure::getResidentId, residentId).list();
+    }
 }

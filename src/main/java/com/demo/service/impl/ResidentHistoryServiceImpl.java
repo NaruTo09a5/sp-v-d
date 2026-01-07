@@ -1,5 +1,6 @@
 package com.demo.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -23,7 +24,7 @@ public class ResidentHistoryServiceImpl extends ServiceImpl<ResidentHistoryMappe
      * @return 分页结果
      */
     @Override
-    public Page<ResidentHistory> getResidentHistoryList(String name, String bedNumber, Integer page, Integer pageSize) {
+    public IPage<ResidentHistory> getResidentHistoryList(String name, String bedNumber, Integer page, Integer pageSize) {
         Page<ResidentHistory> historyPage = new Page<>(page, pageSize);
         LambdaQueryWrapper<ResidentHistory> wrapper = new LambdaQueryWrapper<>();
         

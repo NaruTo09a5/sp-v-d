@@ -22,4 +22,11 @@ public interface BloodPressureService extends IService<BloodPressure> {
      * @return 是否添加成功
      */
     boolean addBloodPressureRecord(BloodPressure bloodPressure);
+
+    /**
+     * 根据老人ID获取血压记录
+     * @param residentId 老人ID
+     * @return 血压记录列表
+     */
+    List<BloodPressure> getBloodPressureRecordsByResidentId(Integer residentId);
 }

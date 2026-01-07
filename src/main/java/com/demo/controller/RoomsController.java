@@ -57,6 +57,12 @@ public class RoomsController {
         Map<String, Object> result = new HashMap<>();
         try {
             List<Rooms> rooms = roomsService.getAllRooms();
+            // 将房间状态1（空闲）转换为状态0，以匹配前端期望
+            for (Rooms room : rooms) {
+                if (room.getStatus() == 1) {
+                    room.setStatus(0);
+                }
+            }
             result.put("success", true);
             result.put("data", rooms);
             result.put("message", "查询成功");

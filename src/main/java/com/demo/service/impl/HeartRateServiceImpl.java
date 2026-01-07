@@ -32,4 +32,14 @@ public class HeartRateServiceImpl extends ServiceImpl<HeartRateMapper, HeartRate
     public boolean addHeartRateRecord(HeartRate heartRate) {
         return this.save(heartRate);
     }
+
+    /**
+     * 根据老人ID获取心率记录
+     * @param residentId 老人ID
+     * @return 心率记录列表
+     */
+    @Override
+    public List<HeartRate> getHeartRateRecordsByResidentId(Integer residentId) {
+        return this.lambdaQuery().eq(HeartRate::getResidentId, residentId).list();
+    }
 }

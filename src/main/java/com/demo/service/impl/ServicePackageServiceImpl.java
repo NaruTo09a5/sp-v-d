@@ -1,5 +1,6 @@
 package com.demo.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -23,7 +24,7 @@ public class ServicePackageServiceImpl extends ServiceImpl<ServicePackageMapper,
      * @return 分页结果
      */
     @Override
-    public Page<ServicePackage> getServicePackageList(String name, String level, Integer page, Integer pageSize) {
+    public IPage<ServicePackage> getServicePackageList(String name, String level, Integer page, Integer pageSize) {
         Page<ServicePackage> packagePage = new Page<>(page, pageSize);
         LambdaQueryWrapper<ServicePackage> wrapper = new LambdaQueryWrapper<>();
         

@@ -1,5 +1,6 @@
 package com.demo.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -35,7 +36,7 @@ public class BedServiceImpl extends ServiceImpl<BedMapper, Bed> implements BedSe
      * @return 分页结果
      */
     @Override
-    public Page<Bed> getBedList(Integer roomId, Integer status, Integer page, Integer pageSize) {
+    public IPage<Bed> getBedList(Integer roomId, Integer status, Integer page, Integer pageSize) {
         Page<Bed> bedPage = new Page<>(page, pageSize);
         LambdaQueryWrapper<Bed> wrapper = new LambdaQueryWrapper<>();
         

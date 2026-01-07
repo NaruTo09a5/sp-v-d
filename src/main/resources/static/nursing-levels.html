@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>护理级别管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        
+        /* 页面标题和添加按钮区域 */
+        .page-header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+        }
+        
+        .add-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* 搜索栏样式 */
+        .search-bar {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .search-bar input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e6ed;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: #fafbfc;
+        }
+        
+        .search-bar input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .search-btn {
+            padding: 12px 24px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .search-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-1px);
+        }
+        
+        /* 卡片网格布局 */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        /* 卡片样式 */
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 25px;
+            transition: all 0.3s ease;
+            border: 1px solid #e0e6ed;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+            border-color: #667eea;
+        }
+        
+        .card:hover::before {
+            opacity: 1;
+        }
+        
+        /* 卡片头部 */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f4f8;
+        }
+        
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin: 0;
+        }
+        
+        .level-badge {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .level-badge.basic {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .level-badge.intermediate {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .level-badge.advanced {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        /* 卡片内容 */
+        .card-content {
+            margin-bottom: 20px;
+        }
+        
+        .info-item {
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .info-label {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .info-value {
+            color: #2c3e50;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .info-value.cost {
+            color: #10b981;
+            font-size: 20px;
+            font-weight: 600;
+        }
+        
+        /* 卡片底部 */
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 20px;
+            border-top: 2px solid #f0f4f8;
+            font-size: 12px;
+        }
+        
+        .time-info {
+            color: #94a3b8;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        /* 操作按钮 */
+        .action-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .dropdown-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .dropdown-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            background: white;
+            min-width: 150px;
+            border-radius: 8px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            z-index: 1000;
+            border: 1px solid #e0e6ed;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        
+        .dropdown-content a {
+            color: #2c3e50;
+            padding: 12px 16px;
+            text-decoration: none;
+            display: block;
+            font-size: 14px;
+            font-weight: 400;
+            transition: all 0.2s ease;
+        }
+        
+        .dropdown-content a:hover {
+            background: #f8fafc;
+            color: #667eea;
+        }
+        
+        .action-dropdown:hover .dropdown-content {
+            display: block;
+            animation: fadeIn 0.2s ease;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            color: #94a3b8;
+        }
+        
+        .empty-state h3 {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            color: #64748b;
+        }
+        
+        /* 分页样式 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .pagination button {
+            padding: 10px 16px;
+            border: 2px solid #e0e6ed;
+            background: white;
+            color: #64748b;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .pagination button:hover:not(:disabled) {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .pagination .active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            color: white;
+        }
+        
+        .pagination-info {
+            color: #64748b;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 30px;
+            gap: 10px;
+        }
+        
+        .pagination button {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background-color: white;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        
+        .pagination button:hover:not(:disabled) {
+            background-color: #f0f0f0;
+        }
+        
+        .pagination button:disabled {
+            cursor: not-allowed;
+            color: #999;
+        }
+        
+        .pagination .active {
+            background-color: #409eff;
+            color: white;
+            border-color: #409eff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="page-header">
+            <h1>护理级别列表</h1>
+            <button class="add-btn" onclick="addNursingLevel()">+ 添加护理级别</button>
+        </div>
+        
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="搜索护理级别名称">
+            <button class="search-btn" onclick="searchLevels()">
+                <span style="margin-right: 5px;">🔍</span>搜索
+            </button>
+        </div>
+        
+        <div class="card-grid" id="cardGrid">
+            <!-- 卡片将通过JavaScript动态生成 -->
+        </div>
+        
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <h3>暂无数据</h3>
+        </div>
+        
+        <div class="pagination" id="pagination">
+            <!-- 分页将通过JavaScript动态生成 -->
+        </div>
+    </div>
+    
+    <script>
+        let currentPage = 1;
+        let pageSize = 10;
+        let totalPages = 1;
+        let currentSearch = '';
+        
+        // 获取护理级别列表
+        function getNursingLevels(page = 1, search = '') {
+            const url = `/nursing/levels?page=${page}&pageSize=${pageSize}&name=${encodeURIComponent(search)}`;
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        renderCards(data.data.list);
+                        updatePagination(page, data.total);
+                    } else {
+                        alert('获取护理级别失败：' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('获取护理级别失败：', error);
+                    alert('获取护理级别失败');
+                });
+        }
+        
+        // 渲染卡片
+        function renderCards(levels) {
+            const cardGrid = document.getElementById('cardGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (levels.length === 0) {
+                cardGrid.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            const cardsHtml = levels.map(level => {
+                const levelBadge = getLevelBadge(level.level);
+                const createTime = new Date(level.createTime).toLocaleString();
+                const updateTime = new Date(level.updateTime).toLocaleString();
+                
+                return `
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">${level.name}</div>
+                            <div class="level-badge ${levelBadge.class}">${levelBadge.text}</div>
+                        </div>
+                        <div class="card-content">
+                            <div class="info-item">
+                                <span class="info-label">级别描述：</span>
+                                <span class="info-value">${level.description}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">基础费用：</span>
+                                <span class="info-value cost">¥${level.baseCost}/月</span>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="time-info">
+                                <div>创建时间：${createTime}</div>
+                                <div>更新时间：${updateTime}</div>
+                            </div>
+                            <div class="action-dropdown">
+                                <button class="dropdown-btn">
+                                    操作 ▼
+                                </button>
+                                <div class="dropdown-content">
+                                    <a href="#" onclick="editLevel(${level.id})">编辑</a>
+                                    <a href="#" onclick="deleteLevel(${level.id})">删除</a>
+                                    <a href="#" onclick="viewDetails(${level.id})">查看详情</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            cardGrid.innerHTML = cardsHtml;
+        }
+        
+        // 添加护理级别
+        function addNursingLevel() {
+            alert('添加护理级别功能开发中...');
+        }
+        
+        // 编辑护理级别
+        function editLevel(id) {
+            alert(`编辑护理级别 ID: ${id}`);
+        }
+        
+        // 删除护理级别
+        function deleteLevel(id) {
+            if (confirm('确定要删除这个护理级别吗？')) {
+                // 这里可以添加删除逻辑
+                alert(`删除护理级别 ID: ${id}`);
+            }
+        }
+        
+        // 查看护理级别详情
+        function viewDetails(id) {
+            alert(`查看护理级别详情 ID: ${id}`);
+        }
+        
+        // 获取级别标签
+        function getLevelBadge(level) {
+            switch (level) {
+                case 1:
+                    return { class: 'basic', text: '基础' };
+                case 2:
+                    return { class: 'intermediate', text: '中级' };
+                case 3:
+                    return { class: 'advanced', text: '高级' };
+                default:
+                    return { class: 'basic', text: '未知' };
+            }
+        }
+        
+        // 更新分页
+        function updatePagination(page, total) {
+            totalPages = Math.ceil(total / pageSize);
+            currentPage = page;
+            
+            const pagination = document.getElementById('pagination');
+            pagination.innerHTML = '';
+            
+            // 添加分页信息
+            const paginationInfo = document.createElement('div');
+            paginationInfo.className = 'pagination-info';
+            paginationInfo.textContent = `共 ${total} 条记录，第 ${page} / ${totalPages} 页`;
+            pagination.appendChild(paginationInfo);
+            
+            // 上一页
+            const prevBtn = document.createElement('button');
+            prevBtn.textContent = '上一页';
+            prevBtn.disabled = page === 1;
+            prevBtn.onclick = () => getNursingLevels(page - 1, currentSearch);
+            pagination.appendChild(prevBtn);
+            
+            // 页码
+            for (let i = 1; i <= totalPages; i++) {
+                const pageBtn = document.createElement('button');
+                pageBtn.textContent = i;
+                if (i === page) {
+                    pageBtn.classList.add('active');
+                }
+                pageBtn.onclick = () => getNursingLevels(i, currentSearch);
+                pagination.appendChild(pageBtn);
+            }
+            
+            // 下一页
+            const nextBtn = document.createElement('button');
+            nextBtn.textContent = '下一页';
+            nextBtn.disabled = page === totalPages;
+            nextBtn.onclick = () => getNursingLevels(page + 1, currentSearch);
+            pagination.appendChild(nextBtn);
+        }
+        
+        // 搜索
+        function searchLevels() {
+            const searchInput = document.getElementById('searchInput');
+            currentSearch = searchInput.value;
+            getNursingLevels(1, currentSearch);
+        }
+        
+        // 初始加载
+        getNursingLevels();
+    </script>
+</body>
+</html>

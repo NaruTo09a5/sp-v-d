@@ -1,5 +1,6 @@
 package com.demo.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -7,7 +8,6 @@ import com.demo.mapper.HealthRecordMapper;
 import com.demo.pojo.HealthRecord;
 import com.demo.service.HealthRecordService;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 
 /**
@@ -24,7 +24,7 @@ public class HealthRecordServiceImpl extends ServiceImpl<HealthRecordMapper, Hea
      * @return 分页结果
      */
     @Override
-    public Page<HealthRecord> getHealthRecordList(String name, Integer page, Integer pageSize) {
+    public IPage<HealthRecord> getHealthRecordList(String name, Integer page, Integer pageSize) {
         Page<HealthRecord> healthPage = new Page<>(page, pageSize);
         LambdaQueryWrapper<HealthRecord> wrapper = new LambdaQueryWrapper<>();
         

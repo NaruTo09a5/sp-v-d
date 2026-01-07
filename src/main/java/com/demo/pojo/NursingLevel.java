@@ -32,9 +32,9 @@ public class NursingLevel implements Serializable {
     private String name;
 
     /**
-     * 级别（1-基础，2-中级，3-高级）
+     * 级别（基础、中级、高级、VIP、SVIP）
      */
-    private Integer level;
+    private String level;
 
     /**
      * 级别描述
