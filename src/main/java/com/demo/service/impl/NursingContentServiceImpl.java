@@ -49,4 +49,12 @@ public class NursingContentServiceImpl extends ServiceImpl<NursingContentMapper,
         wrapper.orderByAsc(NursingContent::getId);
         return this.list(wrapper);
     }
+    
+    /**
+     * 获取所有护理内容（兼容用户提供的方法名）
+     */
+    @Override
+    public List<NursingContent> getAllNursingContents() {
+        return getAll();
+    }
 }

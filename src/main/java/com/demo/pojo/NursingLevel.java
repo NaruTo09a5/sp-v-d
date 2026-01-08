@@ -45,6 +45,12 @@ public class NursingLevel implements Serializable {
      * 基础费用（元/月）
      */
     private BigDecimal baseCost;
+    
+    /**
+     * 负责该护理级别的护工姓名
+     */
+    @TableField("nurse_name")
+    private String nurseName;
 
     /**
      * 创建时间

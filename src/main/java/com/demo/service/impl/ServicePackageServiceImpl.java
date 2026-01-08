@@ -38,8 +38,8 @@ public class ServicePackageServiceImpl extends ServiceImpl<ServicePackageMapper,
             wrapper.like(ServicePackage::getLevel, level);
         }
         
-        // 按id降序排序
-        wrapper.orderByDesc(ServicePackage::getId);
+        // 按id升序排序
+        wrapper.orderByAsc(ServicePackage::getId);
         
         return this.page(packagePage, wrapper);
     }

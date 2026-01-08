@@ -52,6 +52,11 @@ public class NursingContent implements Serializable {
     private String description;
 
     /**
+     * 护理时长（分钟）
+     */
+    private Integer duration;
+
+    /**
      * 创建时间
      */
     private Date createTime;

@@ -42,4 +42,17 @@ public class BloodSugarServiceImpl extends ServiceImpl<BloodSugarMapper, BloodSu
     public List<BloodSugar> getBloodSugarRecordsByResidentId(Integer residentId) {
         return this.lambdaQuery().eq(BloodSugar::getResidentId, residentId).list();
     }
+
+    /**
+     * 根据老人ID获取最新的血糖记录
+     * @param residentId 老人ID
+     * @return 最新的血糖记录
+     */
+    @Override
+    public BloodSugar getLatestByResidentId(Integer residentId) {
+        return this.lambdaQuery().eq(BloodSugar::getResidentId, residentId)
+                .orderByDesc(BloodSugar::getMeasureTime)
+                .last("LIMIT 1")
+                .one();
+    }
 }

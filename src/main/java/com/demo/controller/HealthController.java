@@ -1,7 +1,9 @@
 package com.demo.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.demo.pojo.BloodSugar;
 import com.demo.pojo.HealthRecord;
+import com.demo.service.BloodSugarService;
 import com.demo.service.HealthRecordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +20,9 @@ public class HealthController {
 
     @Autowired
     private HealthRecordService healthRecordService;
+    
+    @Autowired
+    private BloodSugarService bloodSugarService;
 
     /**
      * 获取健康档案列表（支持分页、姓名搜索）
@@ -267,6 +272,31 @@ public class HealthController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "删除健康档案失败：" + e.getMessage());
+        }
+        return result;
+    }
+
+    /**
+     * 获取指定老人最新的血糖数据
+     * @param residentId 老人ID
+     * @return 血糖对象
+     */
+    @GetMapping("/blood-sugar/latest/{residentId}")
+    public Map<String, Object> getLatestBloodSugar(@PathVariable Integer residentId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            BloodSugar bloodSugar = bloodSugarService.getLatestByResidentId(residentId);
+            if (bloodSugar != null) {
+                result.put("success", true);
+                result.put("message", "获取血糖数据成功");
+                result.put("data", bloodSugar);
+            } else {
+                result.put("success", false);
+                result.put("message", "暂无该老人的血糖记录");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "获取血糖数据失败：" + e.getMessage());
         }
         return result;
     }
