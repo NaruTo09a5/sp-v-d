@@ -284,14 +284,6 @@ public class ResidentController {
             resident.setBedNumber((String) data.get("bedNumber"));
             resident.setStatus((String) data.get("status"));
             
-            // 检查身份证号是否已存在
-            Resident existingResident = residentService.getByidCard(resident.getIdCard());
-            if (existingResident != null) {
-                result.put("success", false);
-                result.put("message", "该身份证号已存在，请检查");
-                return result;
-            }
-            
             // 保存入住信息
             boolean success = residentService.save(resident);
             if (success) {
@@ -541,15 +533,7 @@ public class ResidentController {
             resident.setBedNumber((String) data.get("bedNumber"));
             resident.setStatus((String) data.get("status"));
             
-            // 检查身份证号是否与其他老人冲突
-            if (!originalResident.getIdCard().equals(resident.getIdCard())) {
-                Resident existingResident = residentService.getByidCard(resident.getIdCard());
-                if (existingResident != null) {
-                    result.put("success", false);
-                    result.put("message", "该身份证号已存在，请检查");
-                    return result;
-                }
-            }
+            // 身份证号唯一性检查已在方法开头完成，此处不再重复检查
             
             boolean success = residentService.updateById(resident);
             
