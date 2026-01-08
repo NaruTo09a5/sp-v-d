@@ -166,8 +166,30 @@ public class NursingController {
             NursingLevel nursingLevel = new NursingLevel();
             nursingLevel.setName((String) request.get("name"));
 
-            // 直接使用字符串级别值
-            nursingLevel.setLevel((String) request.get("level"));
+            // 处理级别值，数据库level字段是整数类型
+            if (request.containsKey("level")) {
+                Object levelObj = request.get("level");
+                Integer levelNum;
+                
+                // 如果是数字类型，直接使用
+                if (levelObj instanceof Number) {
+                    levelNum = ((Number) levelObj).intValue();
+                } else if (levelObj instanceof String) {
+                    // 如果是字符串类型，转换为数字
+                    try {
+                        levelNum = Integer.parseInt((String) levelObj);
+                    } catch (NumberFormatException e) {
+                        // 字符串转换失败，使用默认值1
+                        levelNum = 1;
+                    }
+                } else {
+                    // 其他类型，使用默认值1
+                    levelNum = 1;
+                }
+                
+                // 保存为整数，数据库中level字段是整数类型
+                nursingLevel.setLevel(levelNum.toString());
+            }
 
             nursingLevel.setDescription((String) request.get("description"));
 
@@ -221,9 +243,29 @@ public class NursingController {
                 nursingLevel.setName((String) request.get("name"));
             }
             
-            // 直接使用字符串级别值
+            // 处理级别值，数据库level字段是整数类型
             if (request.containsKey("level")) {
-                nursingLevel.setLevel((String) request.get("level"));
+                Object levelObj = request.get("level");
+                Integer levelNum;
+                
+                // 如果是数字类型，直接使用
+                if (levelObj instanceof Number) {
+                    levelNum = ((Number) levelObj).intValue();
+                } else if (levelObj instanceof String) {
+                    // 如果是字符串类型，转换为数字
+                    try {
+                        levelNum = Integer.parseInt((String) levelObj);
+                    } catch (NumberFormatException e) {
+                        // 字符串转换失败，使用默认值1
+                        levelNum = 1;
+                    }
+                } else {
+                    // 其他类型，使用默认值1
+                    levelNum = 1;
+                }
+                
+                // 保存为整数，数据库中level字段是整数类型
+                nursingLevel.setLevel(levelNum.toString());
             }
             
             // 更新级别描述
@@ -292,9 +334,29 @@ public class NursingController {
                 nursingLevel.setName((String) request.get("name"));
             }
             
-            // 直接使用字符串级别值
+            // 处理级别值，数据库level字段是整数类型
             if (request.containsKey("level")) {
-                nursingLevel.setLevel((String) request.get("level"));
+                Object levelObj = request.get("level");
+                Integer levelNum;
+                
+                // 如果是数字类型，直接使用
+                if (levelObj instanceof Number) {
+                    levelNum = ((Number) levelObj).intValue();
+                } else if (levelObj instanceof String) {
+                    // 如果是字符串类型，转换为数字
+                    try {
+                        levelNum = Integer.parseInt((String) levelObj);
+                    } catch (NumberFormatException e) {
+                        // 字符串转换失败，使用默认值1
+                        levelNum = 1;
+                    }
+                } else {
+                    // 其他类型，使用默认值1
+                    levelNum = 1;
+                }
+                
+                // 保存为整数，数据库中level字段是整数类型
+                nursingLevel.setLevel(levelNum.toString());
             }
             
             // 更新级别描述

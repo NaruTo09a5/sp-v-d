@@ -8,13 +8,16 @@ import com.demo.service.ServicePurchaseRecordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import com.demo.mapper.ServicePurchaseRecordMapper;
 
 @RestController
-@RequestMapping("/service")
+@RequestMapping({"/service", "/api/service"})
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class ServiceController {
 
@@ -39,8 +42,30 @@ public class ServiceController {
         Map<String, Object> result = new HashMap<>();
         try {
             IPage<ServicePackage> packageList = servicePackageService.getServicePackageList(name, level, page, pageSize);
+            
+            // 对返回的套餐列表按ID进行额外排序，并添加enabled字段方便前端处理
+            List<Map<String, Object>> sortedPackagesWithEnabled = packageList.getRecords().stream()
+                .sorted(Comparator.comparing(ServicePackage::getId))
+                .map(pkg -> {
+                    Map<String, Object> pkgMap = new HashMap<>();
+                    // 将ServicePackage对象转换为Map
+                    pkgMap.put("id", pkg.getId());
+                    pkgMap.put("name", pkg.getName());
+                    pkgMap.put("level", pkg.getLevel());
+                    pkgMap.put("price", pkg.getPrice());
+                    pkgMap.put("description", pkg.getDescription());
+                    pkgMap.put("features", pkg.getFeatures());
+                    pkgMap.put("status", pkg.getStatus());
+                    pkgMap.put("createTime", pkg.getCreateTime());
+                    pkgMap.put("updateTime", pkg.getUpdateTime());
+                    // 添加enabled字段，方便前端直接判断状态
+                    pkgMap.put("enabled", "启用".equals(pkg.getStatus()));
+                    return pkgMap;
+                })
+                .collect(Collectors.toList());
+            
             Map<String, Object> data = new HashMap<>();
-            data.put("list", packageList.getRecords());
+            data.put("list", sortedPackagesWithEnabled);
             data.put("total", packageList.getTotal());
             result.put("success", true);
             result.put("data", data);
@@ -52,6 +77,118 @@ public class ServiceController {
             result.put("message", "获取服务套餐列表失败：" + e.getMessage());
         }
         return result;
+    }
+    
+    /**
+     * 添加服务套餐
+     */
+    @PostMapping("/packages")
+    public Map<String, Object> addServicePackage(@RequestBody Map<String, Object> requestData) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 创建服务套餐对象
+            ServicePackage servicePackage = new ServicePackage();
+            
+            // 设置套餐名称
+            if (requestData.containsKey("name")) {
+                servicePackage.setName((String) requestData.get("name"));
+            } else if (requestData.containsKey("套餐名称")) {
+                servicePackage.setName((String) requestData.get("套餐名称"));
+            }
+            
+            // 设置套餐级别
+            if (requestData.containsKey("level")) {
+                servicePackage.setLevel((String) requestData.get("level"));
+            } else if (requestData.containsKey("套餐级别")) {
+                servicePackage.setLevel((String) requestData.get("套餐级别"));
+            }
+            
+            // 设置价格
+            if (requestData.containsKey("price")) {
+                Object priceObj = requestData.get("price");
+                if (priceObj instanceof Double) {
+                    servicePackage.setPrice((Double) priceObj);
+                } else if (priceObj instanceof Integer) {
+                    servicePackage.setPrice(((Integer) priceObj).doubleValue());
+                } else if (priceObj instanceof String) {
+                    servicePackage.setPrice(Double.parseDouble((String) priceObj));
+                }
+            } else if (requestData.containsKey("价格(元/月)")) {
+                Object priceObj = requestData.get("价格(元/月)");
+                if (priceObj instanceof Double) {
+                    servicePackage.setPrice((Double) priceObj);
+                } else if (priceObj instanceof Integer) {
+                    servicePackage.setPrice(((Integer) priceObj).doubleValue());
+                } else if (priceObj instanceof String) {
+                    servicePackage.setPrice(Double.parseDouble((String) priceObj));
+                }
+            }
+            
+            // 设置描述
+            if (requestData.containsKey("description")) {
+                servicePackage.setDescription((String) requestData.get("description"));
+            } else if (requestData.containsKey("套餐描述")) {
+                servicePackage.setDescription((String) requestData.get("套餐描述"));
+            }
+            
+            // 设置服务内容
+            if (requestData.containsKey("features")) {
+                Object featuresObj = requestData.get("features");
+                if (featuresObj instanceof List) {
+                    // 如果是数组，转换为逗号分隔的字符串
+                    List<?> featuresList = (List<?>) featuresObj;
+                    servicePackage.setFeatures(String.join(", ", featuresList.stream().map(Object::toString).toList()));
+                } else {
+                    // 如果是字符串，直接设置
+                    servicePackage.setFeatures(featuresObj.toString());
+                }
+            } else if (requestData.containsKey("服务内容")) {
+                Object featuresObj = requestData.get("服务内容");
+                if (featuresObj instanceof List) {
+                    // 如果是数组，转换为逗号分隔的字符串
+                    List<?> featuresList = (List<?>) featuresObj;
+                    servicePackage.setFeatures(String.join(", ", featuresList.stream().map(Object::toString).toList()));
+                } else {
+                    // 如果是字符串，直接设置
+                    servicePackage.setFeatures(featuresObj.toString());
+                }
+            }
+            
+            // 设置状态
+            if (requestData.containsKey("status")) {
+                servicePackage.setStatus((String) requestData.get("status"));
+            } else {
+                servicePackage.setStatus("启用");
+            }
+            
+            // 设置创建和更新时间
+            servicePackage.setCreateTime(new Date());
+            servicePackage.setUpdateTime(new Date());
+            
+            // 保存服务套餐
+            boolean success = servicePackageService.save(servicePackage);
+            
+            if (success) {
+                result.put("success", true);
+                result.put("message", "添加服务套餐成功");
+            } else {
+                result.put("success", false);
+                result.put("message", "添加服务套餐失败");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            result.put("success", false);
+            result.put("message", "添加服务套餐失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 添加服务套餐（兼容前端旧接口）
+     */
+    @PostMapping("/package/add")
+    public Map<String, Object> addServicePackageOld(@RequestBody Map<String, Object> requestData) {
+        return addServicePackage(requestData);
     }
     
     /**
@@ -207,5 +344,271 @@ public class ServiceController {
             result.put("message", "服务购买失败：" + e.getMessage());
         }
         return result;
+    }
+    
+    /**
+     * 删除服务套餐
+     */
+    @DeleteMapping("/package/delete/{id}")
+    public Map<String, Object> deleteServicePackage(@PathVariable("id") Integer id) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            boolean success = servicePackageService.removeById(id);
+            result.put("success", success);
+            if (success) {
+                result.put("message", "删除服务套餐成功");
+            } else {
+                result.put("message", "删除服务套餐失败：套餐不存在");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            result.put("success", false);
+            result.put("message", "删除服务套餐失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 删除服务套餐（RESTful规范）
+     */
+    @DeleteMapping("/packages/{id}")
+    public Map<String, Object> deleteServicePackageRest(@PathVariable("id") Integer id) {
+        return deleteServicePackage(id);
+    }
+    
+    /**
+     * 更新服务套餐状态
+     */
+    @RequestMapping(value = "/package/status/{id}", method = {RequestMethod.PUT, RequestMethod.POST})
+    public Map<String, Object> updateServicePackageStatus(@PathVariable("id") Integer id,
+                                                         @RequestBody(required = false) Map<String, Object> data,
+                                                         @RequestParam(required = false) Boolean enabled,
+                                                         @RequestParam(required = false) String status) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 确定状态值，支持多种参数来源和格式
+            Boolean isEnabled = null;
+            
+            // 1. 优先从请求体获取enabled字段
+            if (data != null && data.containsKey("enabled")) {
+                Object enabledObj = data.get("enabled");
+                if (enabledObj instanceof Boolean) {
+                    isEnabled = (Boolean) enabledObj;
+                } else if (enabledObj instanceof String) {
+                    isEnabled = "true".equals(enabledObj) || "1".equals(enabledObj);
+                } else if (enabledObj instanceof Number) {
+                    isEnabled = ((Number) enabledObj).intValue() == 1;
+                }
+            }
+            
+            // 2. 从查询参数获取enabled字段
+            if (isEnabled == null && enabled != null) {
+                isEnabled = enabled;
+            }
+            
+            // 3. 从查询参数获取status字段
+            if (isEnabled == null && status != null) {
+                isEnabled = !"禁用".equals(status) && !"disable".equals(status) && !"false".equals(status) && !"0".equals(status);
+            }
+            
+            // 4. 从请求体获取status字段
+            if (isEnabled == null && data != null && data.containsKey("status")) {
+                Object statusObj = data.get("status");
+                if (statusObj instanceof String) {
+                    isEnabled = !"禁用".equals(statusObj) && !"disable".equals(statusObj) && !"false".equals(statusObj) && !"0".equals(statusObj);
+                } else if (statusObj instanceof Boolean) {
+                    isEnabled = (Boolean) statusObj;
+                } else if (statusObj instanceof Number) {
+                    isEnabled = ((Number) statusObj).intValue() == 1;
+                }
+            }
+            
+            // 更新状态
+            ServicePackage servicePackage = servicePackageService.getById(id);
+            if (servicePackage != null) {
+                servicePackage.setStatus(isEnabled ? "启用" : "禁用");
+                boolean success = servicePackageService.updateById(servicePackage);
+                result.put("success", success);
+                if (success) {
+                    result.put("message", "状态更新成功");
+                } else {
+                    result.put("message", "状态更新失败");
+                }
+            } else {
+                result.put("success", false);
+                result.put("message", "套餐不存在");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            result.put("success", false);
+            result.put("message", "状态更新失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 更新服务套餐状态（RESTful规范）
+     */
+    @PutMapping("/packages/{id}/status")
+    public Map<String, Object> updateServicePackageStatusRest(@PathVariable("id") Integer id, @RequestBody Map<String, Object> data) {
+        return updateServicePackageStatus(id, data);
+    }
+    
+    /**
+     * 编辑服务套餐
+     */
+    @PutMapping("/package/update")
+    public Map<String, Object> updateServicePackage(@RequestBody Map<String, Object> requestData) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 获取套餐ID
+            Integer id = null;
+            if (requestData.containsKey("id")) {
+                id = getIntegerFromObject(requestData.get("id"));
+            }
+            
+            if (id == null) {
+                result.put("success", false);
+                result.put("message", "缺少套餐ID");
+                return result;
+            }
+            
+            // 获取套餐对象
+            ServicePackage servicePackage = servicePackageService.getById(id);
+            if (servicePackage == null) {
+                result.put("success", false);
+                result.put("message", "套餐不存在");
+                return result;
+            }
+            
+            // 更新套餐信息
+            // 设置套餐名称
+            if (requestData.containsKey("name")) {
+                servicePackage.setName((String) requestData.get("name"));
+            } else if (requestData.containsKey("套餐名称")) {
+                servicePackage.setName((String) requestData.get("套餐名称"));
+            }
+            
+            // 设置套餐级别
+            if (requestData.containsKey("level")) {
+                servicePackage.setLevel((String) requestData.get("level"));
+            } else if (requestData.containsKey("套餐级别")) {
+                servicePackage.setLevel((String) requestData.get("套餐级别"));
+            }
+            
+            // 设置价格
+            if (requestData.containsKey("price")) {
+                Object priceObj = requestData.get("price");
+                if (priceObj instanceof Double) {
+                    servicePackage.setPrice((Double) priceObj);
+                } else if (priceObj instanceof Integer) {
+                    servicePackage.setPrice(((Integer) priceObj).doubleValue());
+                } else if (priceObj instanceof String) {
+                    servicePackage.setPrice(Double.parseDouble((String) priceObj));
+                }
+            } else if (requestData.containsKey("价格(元/月)")) {
+                Object priceObj = requestData.get("价格(元/月)");
+                if (priceObj instanceof Double) {
+                    servicePackage.setPrice((Double) priceObj);
+                } else if (priceObj instanceof Integer) {
+                    servicePackage.setPrice(((Integer) priceObj).doubleValue());
+                } else if (priceObj instanceof String) {
+                    servicePackage.setPrice(Double.parseDouble((String) priceObj));
+                }
+            }
+            
+            // 设置描述
+            if (requestData.containsKey("description")) {
+                servicePackage.setDescription((String) requestData.get("description"));
+            } else if (requestData.containsKey("套餐描述")) {
+                servicePackage.setDescription((String) requestData.get("套餐描述"));
+            }
+            
+            // 设置服务内容
+            if (requestData.containsKey("features")) {
+                Object featuresObj = requestData.get("features");
+                if (featuresObj instanceof List) {
+                    // 如果是数组，转换为逗号分隔的字符串
+                    List<?> featuresList = (List<?>) featuresObj;
+                    servicePackage.setFeatures(String.join(", ", featuresList.stream().map(Object::toString).toList()));
+                } else {
+                    // 如果是字符串，直接设置
+                    servicePackage.setFeatures(featuresObj.toString());
+                }
+            } else if (requestData.containsKey("服务内容")) {
+                Object featuresObj = requestData.get("服务内容");
+                if (featuresObj instanceof List) {
+                    // 如果是数组，转换为逗号分隔的字符串
+                    List<?> featuresList = (List<?>) featuresObj;
+                    servicePackage.setFeatures(String.join(", ", featuresList.stream().map(Object::toString).toList()));
+                } else {
+                    // 如果是字符串，直接设置
+                    servicePackage.setFeatures(featuresObj.toString());
+                }
+            }
+            
+            // 设置状态
+            if (requestData.containsKey("status")) {
+                servicePackage.setStatus((String) requestData.get("status"));
+            } else if (requestData.containsKey("enabled")) {
+                Boolean enabled = (Boolean) requestData.get("enabled");
+                servicePackage.setStatus(enabled ? "启用" : "禁用");
+            }
+            
+            // 设置更新时间
+            servicePackage.setUpdateTime(new Date());
+            
+            // 保存服务套餐
+            boolean success = servicePackageService.updateById(servicePackage);
+            
+            result.put("success", success);
+            if (success) {
+                result.put("message", "更新服务套餐成功");
+            } else {
+                result.put("message", "更新服务套餐失败");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            result.put("success", false);
+            result.put("message", "更新服务套餐失败：" + e.getMessage());
+        }
+        return result;
+    }
+    
+    /**
+     * 编辑服务套餐（RESTful规范）
+     */
+    @PutMapping("/packages/{id}")
+    public Map<String, Object> updateServicePackageRest(@PathVariable("id") Integer id, @RequestBody Map<String, Object> requestData) {
+        // 将id添加到requestData中，复用updateServicePackage方法
+        requestData.put("id", id);
+        return updateServicePackage(requestData);
+    }
+    
+    /**
+     * 将Object转换为Integer
+     */
+    private Integer getIntegerFromObject(Object obj) {
+        if (obj == null) {
+            return null;
+        }
+        
+        if (obj instanceof Integer) {
+            return (Integer) obj;
+        } else if (obj instanceof Long) {
+            return ((Long) obj).intValue();
+        } else if (obj instanceof Double) {
+            return ((Double) obj).intValue();
+        } else if (obj instanceof Float) {
+            return ((Float) obj).intValue();
+        } else if (obj instanceof String) {
+            try {
+                return Integer.parseInt((String) obj);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        
+        return null;
     }
 }
