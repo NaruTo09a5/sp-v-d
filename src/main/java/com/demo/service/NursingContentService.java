@@ -24,4 +24,10 @@ public interface NursingContentService extends IService<NursingContent> {
      * @return 护理内容列表
      */
     java.util.List<NursingContent> getAll();
+    
+    /**
+     * 获取所有护理内容（兼容用户提供的方法名）
+     * @return 护理内容列表
+     */
+    java.util.List<NursingContent> getAllNursingContents();
 }
