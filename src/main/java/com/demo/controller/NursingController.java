@@ -427,8 +427,10 @@ public class NursingController {
                 transformedContent.put("id", content.getId());
                 transformedContent.put("code", "NC" + String.format("%04d", content.getId())); // 生成默认代码
                 transformedContent.put("name", content.getName());
+                transformedContent.put("category", content.getCategory()); // 添加category字段
                 transformedContent.put("categoryId", content.getCategory());
                 transformedContent.put("category_id", content.getCategory());
+                transformedContent.put("applicableLevel", content.getApplicableLevel()); // 添加适用护理级别
                 transformedContent.put("status", content.getStatus() == 1 ? "ACTIVE" : "INACTIVE");
                 transformedContent.put("description", content.getDescription());
                 transformedContent.put("estimatedDuration", 30); // 默认30分钟

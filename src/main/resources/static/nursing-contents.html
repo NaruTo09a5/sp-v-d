@@ -41,6 +41,7 @@
             <tr>
                 <th>ID</th>
                 <th>名称</th>
+                <th>护理类型</th>
                 <th>适用护理级别</th>
                 <th>预计时长(分钟)</th>
                 <th>操作</th>
@@ -69,6 +70,18 @@
                 });
         }
 
+        // 获取护理类型文本
+        function getCategoryText(category) {
+            // 强制转换为字符串进行匹配，防止类型不一致(1 vs '1')导致匹配失败
+            const val = String(category);
+            const map = {
+                '1': '日常护理',
+                '2': '医疗护理',
+                '3': '康复训练'
+            };
+            return map[val] || '未知类型';
+        }
+
         // 渲染护理内容表格
         function renderNursingContents(contents) {
             const tableBody = document.getElementById('nursingContentsTable');
@@ -86,6 +99,11 @@
                 const nameCell = document.createElement('td');
                 nameCell.textContent = content.name;
                 row.appendChild(nameCell);
+                
+                // 护理类型列
+                const categoryCell = document.createElement('td');
+                categoryCell.textContent = getCategoryText(content.category || content.categoryId);
+                row.appendChild(categoryCell);
                 
                 // 适用护理级别列 - 修复显示问题
                 const applicableLevelCell = document.createElement('td');
