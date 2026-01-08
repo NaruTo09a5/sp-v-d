@@ -166,4 +166,16 @@ public class ResidentServiceImpl extends ServiceImpl<ResidentMapper, Resident> i
             }
         }
     }
+
+    /**
+     * 根据身份证号查询老人信息
+     * @param idCard 身份证号
+     * @return 老人信息
+     */
+    @Override
+    public Resident getByidCard(String idCard) {
+        LambdaQueryWrapper<Resident> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Resident::getIdCard, idCard);
+        return this.getOne(wrapper);
+    }
 }

@@ -13,7 +13,7 @@ import lombok.Data;
 public class User implements Serializable {
 
     @TableId(type = IdType.AUTO)
-    private Integer id;
+    private Long id;
 
     private String username;
 
@@ -23,9 +23,21 @@ public class User implements Serializable {
 
     private Integer status;
 
-    private Date createTime;
+    @TableField("real_name")
+    private String realName;
 
-    private Date updateTime;
+    @TableField("id_card")
+    private String idCard;
+
+    private String phone;
+
+    @TableField("created_at")
+    private Date createdAt;
+
+    @TableField("updated_at")
+    private Date updatedAt;
+
+    private Integer deleted;
 
     @TableField(exist = false)
     private static final long serialVersionUID = 1L;

@@ -33,4 +33,11 @@ public interface ResidentService extends IService<Resident> {
      * @param operator 操作人
      */
     void dischargeResident(Integer residentId, String reason, String operator);
+    
+    /**
+     * 根据身份证号查询老人信息
+     * @param idCard 身份证号
+     * @return 老人信息
+     */
+    Resident getByidCard(String idCard);
 }
