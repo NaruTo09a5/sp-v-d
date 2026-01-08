@@ -43,7 +43,7 @@ public class NursingContent implements Serializable {
     /**
      * 适用护理级别
      */
-    @TableField("applicable_level")
+    @TableField(exist = false)
     private String applicableLevel;
 
     /**
@@ -65,4 +65,34 @@ public class NursingContent implements Serializable {
      * 状态（1-启用，0-禁用）
      */
     private Integer status;
+
+    /**
+     * 项目代码
+     */
+    @TableField(exist = false)
+    private String code;
+
+    /**
+     * 预计时长（分钟）
+     */
+    @TableField(exist = false)
+    private Integer estimatedDuration;
+
+    /**
+     * 服务频率
+     */
+    @TableField(exist = false)
+    private String frequency;
+
+    /**
+     * 服务流程
+     */
+    @TableField(exist = false)
+    private String procedure;
+
+    /**
+     * 注意事项
+     */
+    @TableField(exist = false)
+    private String notes;
 }

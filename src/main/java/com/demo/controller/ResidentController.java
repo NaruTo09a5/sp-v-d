@@ -285,8 +285,8 @@ public class ResidentController {
             resident.setStatus((String) data.get("status"));
             
             // 检查身份证号是否已存在
-            Resident existingResident = residentService.getByidCard(resident.getIdCard());
-            if (existingResident != null) {
+            Resident duplicateResident = residentService.getByidCard(resident.getIdCard());
+            if (duplicateResident != null) {
                 result.put("success", false);
                 result.put("message", "该身份证号已存在，请检查");
                 return result;
@@ -543,8 +543,8 @@ public class ResidentController {
             
             // 检查身份证号是否与其他老人冲突
             if (!originalResident.getIdCard().equals(resident.getIdCard())) {
-                Resident existingResident = residentService.getByidCard(resident.getIdCard());
-                if (existingResident != null) {
+                Resident duplicateResident = residentService.getByidCard(resident.getIdCard());
+                if (duplicateResident != null) {
                     result.put("success", false);
                     result.put("message", "该身份证号已存在，请检查");
                     return result;

@@ -377,8 +377,28 @@ public class NursingController {
         Map<String, Object> result = new HashMap<>();
         try {
             IPage<NursingContent> nursingContentList = nursingContentService.getNursingContentList(name, category, page, pageSize);
+            
+            // 转换护理内容数据，处理状态字段
+            List<Map<String, Object>> transformedContents = new ArrayList<>();
+            for (NursingContent content : nursingContentList.getRecords()) {
+                Map<String, Object> transformedContent = new HashMap<>();
+                transformedContent.put("id", content.getId());
+                transformedContent.put("code", "NC" + String.format("%04d", content.getId())); // 生成默认代码
+                transformedContent.put("name", content.getName());
+                transformedContent.put("categoryId", content.getCategory());
+                transformedContent.put("category_id", content.getCategory());
+                transformedContent.put("status", content.getStatus() == 1 ? "ACTIVE" : "INACTIVE");
+                transformedContent.put("description", content.getDescription());
+                transformedContent.put("estimatedDuration", 30); // 默认30分钟
+                transformedContent.put("estimated_duration", 30); // 默认30分钟
+                transformedContent.put("frequency", "按需" ); // 默认按需
+                transformedContent.put("procedure", "1. 准备工作\n2. 实施护理\n3. 记录结果"); // 默认流程
+                transformedContent.put("notes", "请在专业人员指导下进行"); // 默认注意事项
+                transformedContents.add(transformedContent);
+            }
+            
             Map<String, Object> data = new HashMap<>();
-            data.put("list", nursingContentList.getRecords());
+            data.put("list", transformedContents);
             data.put("total", nursingContentList.getTotal());
             result.put("success", true);
             result.put("data", data);
