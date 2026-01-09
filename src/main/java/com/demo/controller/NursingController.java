@@ -166,8 +166,104 @@ public class NursingController {
             NursingLevel nursingLevel = new NursingLevel();
             nursingLevel.setName((String) request.get("name"));
 
-            // 直接使用字符串级别值
-            nursingLevel.setLevel((String) request.get("level"));
+            // 处理级别值，数据库level字段是整数类型
+            if (request.containsKey("level")) {
+                Object levelObj = request.get("level");
+                Integer levelNum;
+                
+                // 获取所有护理级别，用于检查level值是否已存在
+                List<NursingLevel> allLevels = nursingLevelService.getAll();
+                
+                // 如果是数字类型，直接使用
+                if (levelObj instanceof Number) {
+                    levelNum = ((Number) levelObj).intValue();
+                } else if (levelObj instanceof String) {
+                    // 如果是字符串类型，根据字符串内容映射到对应的数字
+                    String levelStr = (String) levelObj;
+                    switch (levelStr) {
+                        case "基础护理": levelNum = 1;
+                                break;
+                        case "中级护理": levelNum = 2;
+                                break;
+                        case "高级护理": levelNum = 3;
+                                break;
+                        case "VIP": levelNum = 4;
+                                break;
+                        case "SVIP": levelNum = 5;
+                                break;
+                        default: 
+                            // 尝试将字符串转换为数字
+                            try {
+                                levelNum = Integer.parseInt(levelStr);
+                            } catch (NumberFormatException e) {
+                                // 字符串转换失败，获取数据库中最大的level值，然后加1
+                                int maxLevel = 0;
+                                for (NursingLevel level : allLevels) {
+                                    try {
+                                        int currentLevel = Integer.parseInt(level.getLevel());
+                                        if (currentLevel > maxLevel) {
+                                            maxLevel = currentLevel;
+                                        }
+                                    } catch (NumberFormatException ex) {
+                                        // 忽略转换失败的level值
+                                    }
+                                }
+                                // 使用最大值加1作为新的level值
+                                levelNum = maxLevel + 1;
+                            }
+                                break;
+                    }
+                } else {
+                    // 其他类型，获取数据库中最大的level值，然后加1
+                    int maxLevel = 0;
+                    for (NursingLevel level : allLevels) {
+                        try {
+                            int currentLevel = Integer.parseInt(level.getLevel());
+                            if (currentLevel > maxLevel) {
+                                maxLevel = currentLevel;
+                            }
+                        } catch (NumberFormatException ex) {
+                            // 忽略转换失败的level值
+                        }
+                    }
+                    // 使用最大值加1作为新的level值
+                    levelNum = maxLevel + 1;
+                }
+                
+                // 检查计算出的levelNum是否已存在于数据库中
+                boolean levelExists = false;
+                for (NursingLevel level : allLevels) {
+                    try {
+                        int currentLevel = Integer.parseInt(level.getLevel());
+                        if (currentLevel == levelNum) {
+                            levelExists = true;
+                            break;
+                        }
+                    } catch (NumberFormatException ex) {
+                        // 忽略转换失败的level值
+                    }
+                }
+                
+                // 如果levelNum已存在，获取最大的level值，然后加1
+                if (levelExists) {
+                    int maxLevel = 0;
+                    for (NursingLevel level : allLevels) {
+                        try {
+                            int currentLevel = Integer.parseInt(level.getLevel());
+                            if (currentLevel > maxLevel) {
+                                maxLevel = currentLevel;
+                            }
+                        } catch (NumberFormatException ex) {
+                            // 忽略转换失败的level值
+                        }
+                    }
+                    // 使用最大值加1作为新的level值
+                    levelNum = maxLevel + 1;
+                }
+                
+                // 保存为整数，数据库中level字段是整数类型
+                nursingLevel.setLevel(levelNum.toString());
+            }
 
             nursingLevel.setDescription((String) request.get("description"));
 
@@ -221,9 +317,29 @@ public class NursingController {
                 nursingLevel.setName((String) request.get("name"));
             }
             
-            // 直接使用字符串级别值
+            // 处理级别值，数据库level字段是整数类型
             if (request.containsKey("level")) {
-                nursingLevel.setLevel((String) request.get("level"));
+                Object levelObj = request.get("level");
+                Integer levelNum;
+                
+                // 如果是数字类型，直接使用
+                if (levelObj instanceof Number) {
+                    levelNum = ((Number) levelObj).intValue();
+                } else if (levelObj instanceof String) {
+                    // 如果是字符串类型，转换为数字
+                    try {
+                        levelNum = Integer.parseInt((String) levelObj);
+                    } catch (NumberFormatException e) {
+                        // 字符串转换失败，使用默认值1
+                        levelNum = 1;
+                    }
+                } else {
+                    // 其他类型，使用默认值1
+                    levelNum = 1;
+                }
+                
+                // 保存为整数，数据库中level字段是整数类型
+                nursingLevel.setLevel(levelNum.toString());
             }
             
             // 更新级别描述
@@ -292,9 +408,29 @@ public class NursingController {
                 nursingLevel.setName((String) request.get("name"));
             }
             
-            // 直接使用字符串级别值
+            // 处理级别值，数据库level字段是整数类型
             if (request.containsKey("level")) {
-                nursingLevel.setLevel((String) request.get("level"));
+                Object levelObj = request.get("level");
+                Integer levelNum;
+                
+                // 如果是数字类型，直接使用
+                if (levelObj instanceof Number) {
+                    levelNum = ((Number) levelObj).intValue();
+                } else if (levelObj instanceof String) {
+                    // 如果是字符串类型，转换为数字
+                    try {
+                        levelNum = Integer.parseInt((String) levelObj);
+                    } catch (NumberFormatException e) {
+                        // 字符串转换失败，使用默认值1
+                        levelNum = 1;
+                    }
+                } else {
+                    // 其他类型，使用默认值1
+                    levelNum = 1;
+                }
+                
+                // 保存为整数，数据库中level字段是整数类型
+                nursingLevel.setLevel(levelNum.toString());
             }
             
             // 更新级别描述
@@ -427,8 +563,10 @@ public class NursingController {
                 transformedContent.put("id", content.getId());
                 transformedContent.put("code", "NC" + String.format("%04d", content.getId())); // 生成默认代码
                 transformedContent.put("name", content.getName());
+                transformedContent.put("category", content.getCategory()); // 添加category字段
                 transformedContent.put("categoryId", content.getCategory());
                 transformedContent.put("category_id", content.getCategory());
+                transformedContent.put("applicableLevel", content.getApplicableLevel()); // 添加适用护理级别
                 transformedContent.put("status", content.getStatus() == 1 ? "ACTIVE" : "INACTIVE");
                 transformedContent.put("description", content.getDescription());
                 transformedContent.put("estimatedDuration", 30); // 默认30分钟

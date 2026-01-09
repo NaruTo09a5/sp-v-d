@@ -578,9 +578,11 @@ public class ResidentController {
                     existingHealthRecord.setResidentName(resident.getName());
                     existingHealthRecord.setRoomNumber(resident.getRoomNumber());
                     existingHealthRecord.setBedNumber(resident.getBedNumber());
-                    existingHealthRecord.setMedicalHistory((String) data.get("medicalHistory"));
-                    existingHealthRecord.setAllergyHistory((String) data.get("allergyHistory"));
-                    existingHealthRecord.setBloodType((String) data.get("bloodType"));
+                    
+                    // 为健康档案字段设置默认值，防止null值导致SQL异常
+                    existingHealthRecord.setMedicalHistory((String) data.getOrDefault("medicalHistory", ""));
+                    existingHealthRecord.setAllergyHistory((String) data.getOrDefault("allergyHistory", ""));
+                    existingHealthRecord.setBloodType((String) data.getOrDefault("bloodType", ""));
                     
                     // 处理身高和体重字段，支持字符串和数字类型
                     Object heightObj = data.get("height");
@@ -594,6 +596,8 @@ public class ResidentController {
                                 existingHealthRecord.setHeight(0.0);
                             }
                         }
+                    } else {
+                        // 如果身高为null，保持原有值，不设置为0.0
                     }
                     
                     Object weightObj = data.get("weight");
@@ -607,9 +611,19 @@ public class ResidentController {
                                 existingHealthRecord.setWeight(0.0);
                             }
                         }
+                    } else {
+                        // 如果体重为null，保持原有值，不设置为0.0
                     }
                     
-                    existingHealthRecord.setHealthNotes((String) data.get("healthStatus"));
+                    // 健康状况字段支持多种名称
+                    String healthNotes = (String) data.get("healthStatus");
+                    if (healthNotes == null) {
+                        healthNotes = (String) data.get("healthNotes");
+                    }
+                    if (healthNotes == null) {
+                        healthNotes = (String) data.get("健康状况");
+                    }
+                    existingHealthRecord.setHealthNotes(healthNotes != null ? healthNotes : "");
                     existingHealthRecord.setUpdateTime(new Date());
                     
                     healthRecordService.updateById(existingHealthRecord);
@@ -620,9 +634,11 @@ public class ResidentController {
                     healthRecord.setResidentName(resident.getName());
                     healthRecord.setRoomNumber(resident.getRoomNumber());
                     healthRecord.setBedNumber(resident.getBedNumber());
-                    healthRecord.setMedicalHistory((String) data.get("medicalHistory"));
-                    healthRecord.setAllergyHistory((String) data.get("allergyHistory"));
-                    healthRecord.setBloodType((String) data.get("bloodType"));
+                    
+                    // 为健康档案字段设置默认值，防止null值导致SQL异常
+                    healthRecord.setMedicalHistory((String) data.getOrDefault("medicalHistory", ""));
+                    healthRecord.setAllergyHistory((String) data.getOrDefault("allergyHistory", ""));
+                    healthRecord.setBloodType((String) data.getOrDefault("bloodType", ""));
                     
                     // 处理身高和体重字段，支持字符串和数字类型
                     Object heightObj = data.get("height");
@@ -635,7 +651,11 @@ public class ResidentController {
                             } catch (NumberFormatException e) {
                                 healthRecord.setHeight(0.0);
                             }
+                        } else {
+                            healthRecord.setHeight(0.0);
                         }
+                    } else {
+                        healthRecord.setHeight(0.0);
                     }
                     
                     Object weightObj = data.get("weight");
@@ -648,10 +668,22 @@ public class ResidentController {
                             } catch (NumberFormatException e) {
                                 healthRecord.setWeight(0.0);
                             }
+                        } else {
+                            healthRecord.setWeight(0.0);
                         }
+                    } else {
+                        healthRecord.setWeight(0.0);
                     }
                     
-                    healthRecord.setHealthNotes((String) data.get("healthStatus"));
+                    // 健康状况字段支持多种名称
+                    String healthNotes = (String) data.get("healthStatus");
+                    if (healthNotes == null) {
+                        healthNotes = (String) data.get("healthNotes");
+                    }
+                    if (healthNotes == null) {
+                        healthNotes = (String) data.get("健康状况");
+                    }
+                    healthRecord.setHealthNotes(healthNotes != null ? healthNotes : "");
                     healthRecord.setUpdateTime(new Date());
                     
                     healthRecordService.save(healthRecord);
