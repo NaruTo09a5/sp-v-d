@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping({"/auth", "/user"})
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class AuthController {
     
@@ -33,20 +33,27 @@ public class AuthController {
                 String token = JwtUtil.generateToken(user.getUsername(), user.getRole());
                 
                 result.put("success", true);
+                result.put("code", "200"); // 添加code字段以兼容前端
                 result.put("data", Map.of(
                     "token", token,
                     "id", user.getId(),
                     "username", user.getUsername(),
-                    "role", user.getRole()
+                    "role", user.getRole(),
+                    "name", user.getName()
                 ));
                 result.put("message", "登录成功");
+                result.put("msg", "登录成功"); // 添加msg字段以兼容前端
             } else {
                 result.put("success", false);
+                result.put("code", "500"); // 添加code字段以兼容前端
                 result.put("message", "用户名或密码错误");
+                result.put("msg", "用户名或密码错误"); // 添加msg字段以兼容前端
             }
         } catch (Exception e) {
             result.put("success", false);
+            result.put("code", "500"); // 添加code字段以兼容前端
             result.put("message", "登录失败：" + e.getMessage());
+            result.put("msg", "登录失败：" + e.getMessage()); // 添加msg字段以兼容前端
         }
         
         return result;
@@ -104,42 +111,62 @@ public class AuthController {
             
             String username = (String) registerRequest.get("username");
             String password = (String) registerRequest.get("password");
-            String phone = (String) registerRequest.get("phone");
-            String realName = (String) registerRequest.get("realName");
-            String idCard = (String) registerRequest.get("idCard");
-            String role = (String) registerRequest.get("role");
             
-            System.out.println("注册请求参数: username=" + username + ", password=" + password + ", phone=" + phone + ", realName=" + realName + ", idCard=" + idCard + ", role=" + role);
+            System.out.println("注册请求参数: username=" + username + ", password=" + password);
             
-            boolean success = false;
-            if ("elder".equals(role)) {
-                // 老人注册
-                System.out.println("执行老人注册");
-                success = userService.registerElder(username, password, realName, idCard, phone);
-            } else {
-                // 普通用户注册
-                System.out.println("执行普通用户注册");
-                success = userService.register(username, password, realName, phone, role);
+            // 1. 判空
+            if (username == null || password == null) {
+                result.put("success", false);
+                result.put("code", "500");
+                result.put("message", "账号或密码不能为空");
+                result.put("msg", "账号或密码不能为空");
+                return result;
             }
+            
+            // 2. 检查是否已存在
+            User existUser = userService.getUserByUsername(username);
+            if (existUser != null) {
+                result.put("success", false);
+                result.put("code", "500");
+                result.put("message", "该手机号已注册");
+                result.put("msg", "该手机号已注册");
+                return result;
+            }
+            
+            // 3. 获取并校验名字
+            String name = (String) registerRequest.get("name");
+            if (name == null || name.trim().isEmpty()) {
+                result.put("success", false);
+                result.put("code", "500");
+                result.put("message", "请输入老人姓名");
+                result.put("msg", "请输入老人姓名");
+                return result;
+            }
+            
+            // 4. 调用服务层进行注册
+            // 这里使用默认角色 elder
+            boolean success = userService.register(username, password, name, username, "elder");
             
             System.out.println("注册结果: " + success);
             
             if (success) {
                 result.put("success", true);
+                result.put("code", "200");
                 result.put("message", "注册成功");
+                result.put("msg", "注册成功");
             } else {
-                if (phone != null && !phone.isEmpty()) {
-                    result.put("message", "手机号已存在");
-                } else {
-                    result.put("message", "用户名已存在");
-                }
                 result.put("success", false);
+                result.put("code", "500");
+                result.put("message", "注册失败");
+                result.put("msg", "注册失败");
             }
         } catch (Exception e) {
             System.out.println("注册失败: " + e.getMessage());
             e.printStackTrace();
             result.put("success", false);
+            result.put("code", "500");
             result.put("message", "注册失败：" + e.getMessage());
+            result.put("msg", "注册失败：" + e.getMessage());
         }
         
         System.out.println("返回注册结果: " + result);
