@@ -1,5 +1,6 @@
 package com.demo.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.demo.mapper.UserMapper;
 import com.demo.mapper.ResidentMapper;
 import com.demo.mapper.HealthRecordMapper;
@@ -7,8 +8,8 @@ import com.demo.pojo.User;
 import com.demo.pojo.Resident;
 import com.demo.pojo.HealthRecord;
 import com.demo.service.UserService;
+import com.demo.utils.SecureUtil;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Date;
@@ -25,7 +26,8 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private HealthRecordMapper healthRecordMapper;
     
-    private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    // 使用 MD5 加密，不再需要 BCryptPasswordEncoder
+
     
     @Override
     public User login(String username, String password) {
@@ -37,21 +39,37 @@ public class UserServiceImpl implements UserService {
                 System.out.println("用户密码: " + user.getPassword());
                 System.out.println("密码长度: " + user.getPassword().length());
                 System.out.println("密码是否为BCrypt格式: " + user.getPassword().startsWith("$2a$"));
+                System.out.println("用户角色: " + user.getRole());
                 
                 boolean passwordMatch = false;
-                // 检查密码是否为BCrypt格式
-                if (user.getPassword().startsWith("$2a$")) {
-                    // 使用BCrypt验证
-                    passwordMatch = passwordEncoder.matches(password, user.getPassword());
-                } else {
-                    // 直接比较明文密码（用于兼容旧数据）
-                    passwordMatch = password.equals(user.getPassword());
-                    // 如果验证成功，更新密码为BCrypt格式
-                    if (passwordMatch) {
-                        user.setPassword(passwordEncoder.encode(password));
-                        userMapper.updateById(user);
-                        System.out.println("密码已更新为BCrypt格式");
+                
+                // 特殊处理elder角色的密码验证
+                if ("elder".equals(user.getRole())) {
+                    System.out.println("Elder角色登录，尝试身份证后六位验证");
+                    // 根据userId查询residents表获取身份证号
+                    Resident resident = residentMapper.selectOne(
+                        new QueryWrapper<Resident>().lambda().eq(Resident::getUserId, user.getId())
+                    );
+                    if (resident != null && resident.getIdCard() != null && resident.getIdCard().length() >= 6) {
+                        // 提取身份证后六位
+                        String idCardLastSix = resident.getIdCard().substring(resident.getIdCard().length() - 6);
+                        System.out.println("身份证后六位: " + idCardLastSix);
+                        // 验证密码是否为身份证后六位
+                        if (password.equals(idCardLastSix)) {
+                            System.out.println("身份证后六位验证成功");
+                            passwordMatch = true;
+                        }
                     }
+                }
+                
+                // 如果身份证后六位验证失败，尝试常规密码验证
+                if (!passwordMatch) {
+                    // 使用MD5验证密码
+                    String md5Password = SecureUtil.md5(password);
+                    passwordMatch = md5Password.equals(user.getPassword());
+                    System.out.println("输入密码MD5: " + md5Password);
+                    System.out.println("数据库密码: " + user.getPassword());
+                    System.out.println("密码验证结果: " + passwordMatch);
                 }
                 
                 // 验证密码和用户状态
@@ -87,12 +105,15 @@ public class UserServiceImpl implements UserService {
             // 创建新用户
             User newUser = new User();
             newUser.setUsername(username);
-            newUser.setPassword(passwordEncoder.encode(password)); // 密码加密
+            newUser.setPassword(SecureUtil.md5(password)); // 使用MD5加密密码
             newUser.setRole(role);
             newUser.setStatus(1); // 默认状态为启用
             newUser.setRealName(realName);
+            newUser.setName(realName); // 设置name属性为真实姓名
             newUser.setPhone(phone);
             newUser.setDeleted(0);
+            newUser.setCreatedAt(new Date()); // 设置创建时间
+            newUser.setUpdatedAt(new Date()); // 设置更新时间
             
             // 保存用户
             int result = userMapper.insert(newUser);
@@ -116,13 +137,16 @@ public class UserServiceImpl implements UserService {
             // 创建新用户
             User newUser = new User();
             newUser.setUsername(username);
-            newUser.setPassword(passwordEncoder.encode(password)); // 密码加密
+            newUser.setPassword(SecureUtil.md5(password)); // 使用MD5加密密码
             newUser.setRole("elder"); // 老人角色
             newUser.setStatus(1); // 默认状态为启用
             newUser.setRealName(realName);
+            newUser.setName(realName); // 设置name属性为真实姓名
             newUser.setIdCard(idCard);
             newUser.setPhone(phone);
             newUser.setDeleted(0);
+            newUser.setCreatedAt(new Date()); // 设置创建时间
+            newUser.setUpdatedAt(new Date()); // 设置更新时间
             
             // 保存用户
             int userResult = userMapper.insert(newUser);
