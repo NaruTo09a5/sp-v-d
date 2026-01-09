@@ -192,16 +192,17 @@ public class ServiceController {
     }
     
     /**
-     * 获取服务购买记录列表（支持分页、老人姓名搜索）
+     * 获取服务购买记录列表（支持分页、老人姓名和套餐级别搜索）
      */
     @GetMapping("/purchase/records")
     public Map<String, Object> getPurchaseRecords(
             @RequestParam(name = "residentName", defaultValue = "") String residentName,
+            @RequestParam(name = "serviceLevel", defaultValue = "") String serviceLevel,
             @RequestParam(name = "page", defaultValue = "1") Integer page,
             @RequestParam(name = "pageSize", defaultValue = "10") Integer pageSize) {
         Map<String, Object> result = new HashMap<>();
         try {
-            IPage<ServicePurchaseRecord> recordList = servicePurchaseRecordService.getPurchaseRecordList(residentName, page, pageSize);
+            IPage<ServicePurchaseRecord> recordList = servicePurchaseRecordService.getPurchaseRecordList(residentName, serviceLevel, page, pageSize);
             Map<String, Object> data = new HashMap<>();
             data.put("list", recordList.getRecords());
             data.put("total", recordList.getTotal());
