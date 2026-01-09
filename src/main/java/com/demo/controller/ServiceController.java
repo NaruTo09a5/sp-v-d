@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.text.SimpleDateFormat;
 import com.demo.mapper.ServicePurchaseRecordMapper;
 
 @RestController
@@ -203,8 +204,49 @@ public class ServiceController {
         Map<String, Object> result = new HashMap<>();
         try {
             IPage<ServicePurchaseRecord> recordList = servicePurchaseRecordService.getPurchaseRecordList(residentName, serviceLevel, page, pageSize);
+            
+            // 处理购买记录，添加服务时长和状态计算
+            List<Map<String, Object>> processedRecords = recordList.getRecords().stream().map(record -> {
+                Map<String, Object> recordMap = new HashMap<>();
+                recordMap.put("id", record.getId());
+                recordMap.put("residentId", record.getResidentId());
+                recordMap.put("residentName", record.getResidentName());
+                recordMap.put("roomNumber", record.getRoomNumber());
+                recordMap.put("bedNumber", record.getBedNumber());
+                recordMap.put("serviceId", record.getServiceId());
+                recordMap.put("serviceName", record.getServiceName());
+                recordMap.put("serviceLevel", record.getServiceLevel());
+                recordMap.put("price", record.getPrice());
+                recordMap.put("purchaseDate", record.getPurchaseDate());
+                recordMap.put("expireDate", record.getExpireDate());
+                recordMap.put("operator", record.getOperator());
+                recordMap.put("status", record.getStatus());
+                recordMap.put("createTime", record.getCreateTime());
+                
+                // 添加服务时长（默认1个月）
+                recordMap.put("duration", 1);
+                
+                // 添加开始日期和结束日期
+                recordMap.put("startDate", record.getPurchaseDate());
+                recordMap.put("endDate", record.getExpireDate());
+                
+                // 生成订单号
+                String orderNo = "ORD-" + new SimpleDateFormat("yyyyMMdd").format(record.getCreateTime()) + "-" + String.format("%03d", record.getId());
+                recordMap.put("orderNo", orderNo);
+                
+                // 根据当前日期计算服务状态
+                Date now = new Date();
+                if (now.before(record.getExpireDate())) {
+                    recordMap.put("statusText", "正在生效");
+                } else {
+                    recordMap.put("statusText", "已过期");
+                }
+                
+                return recordMap;
+            }).collect(Collectors.toList());
+            
             Map<String, Object> data = new HashMap<>();
-            data.put("list", recordList.getRecords());
+            data.put("list", processedRecords);
             data.put("total", recordList.getTotal());
             result.put("success", true);
             result.put("data", data);
@@ -326,7 +368,7 @@ public class ServiceController {
             record.setBedNumber("");
             record.setServiceLevel("");
             record.setPurchaseDate(new Date());
-            record.setExpireDate(new Date(System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1000));
+            record.setExpireDate(new Date(System.currentTimeMillis() + 31L * 24 * 60 * 60 * 1000));
             record.setCreateTime(new Date());
             
             // 使用底层Mapper直接插入，确保所有字段都被包含
@@ -452,7 +494,7 @@ public class ServiceController {
      */
     @PutMapping("/packages/{id}/status")
     public Map<String, Object> updateServicePackageStatusRest(@PathVariable("id") Integer id, @RequestBody Map<String, Object> data) {
-        return updateServicePackageStatus(id, data);
+        return updateServicePackageStatus(id, data, null, null);
     }
     
     /**

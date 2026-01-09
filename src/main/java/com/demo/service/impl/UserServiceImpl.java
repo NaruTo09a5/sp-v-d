@@ -156,7 +156,6 @@ public class UserServiceImpl implements UserService {
             
             // 创建老人档案
             Resident resident = new Resident();
-            resident.setUserId(newUser.getId());
             resident.setName(realName);
             resident.setIdCard(idCard);
             resident.setGender("未知"); // 设置默认性别

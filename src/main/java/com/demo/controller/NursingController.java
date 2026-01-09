@@ -554,26 +554,27 @@ public class NursingController {
             @RequestParam(name = "pageSize", defaultValue = "10") Integer pageSize) {
         Map<String, Object> result = new HashMap<>();
         try {
+            // 从数据库获取真实的护理内容列表
             IPage<NursingContent> nursingContentList = nursingContentService.getNursingContentList(name, category, page, pageSize);
             
-            // 转换护理内容数据，处理状态字段
+            // 转换护理内容数据，确保前端能正确处理
             List<Map<String, Object>> transformedContents = new ArrayList<>();
             for (NursingContent content : nursingContentList.getRecords()) {
                 Map<String, Object> transformedContent = new HashMap<>();
                 transformedContent.put("id", content.getId());
-                transformedContent.put("code", "NC" + String.format("%04d", content.getId())); // 生成默认代码
+                transformedContent.put("code", content.getCode());
                 transformedContent.put("name", content.getName());
-                transformedContent.put("category", content.getCategory()); // 添加category字段
+                transformedContent.put("category", content.getCategory());
                 transformedContent.put("categoryId", content.getCategory());
                 transformedContent.put("category_id", content.getCategory());
-                transformedContent.put("applicableLevel", content.getApplicableLevel()); // 添加适用护理级别
+                transformedContent.put("applicableLevel", content.getApplicableLevel());
                 transformedContent.put("status", content.getStatus() == 1 ? "ACTIVE" : "INACTIVE");
                 transformedContent.put("description", content.getDescription());
-                transformedContent.put("estimatedDuration", 30); // 默认30分钟
-                transformedContent.put("estimated_duration", 30); // 默认30分钟
-                transformedContent.put("frequency", "按需" ); // 默认按需
-                transformedContent.put("procedure", "1. 准备工作\n2. 实施护理\n3. 记录结果"); // 默认流程
-                transformedContent.put("notes", "请在专业人员指导下进行"); // 默认注意事项
+                transformedContent.put("estimatedDuration", content.getDuration());
+                transformedContent.put("estimated_duration", content.getDuration());
+                transformedContent.put("frequency", content.getFrequency());
+                transformedContent.put("procedure", content.getProcedure());
+                transformedContent.put("notes", content.getNotes());
                 transformedContents.add(transformedContent);
             }
             
@@ -586,6 +587,7 @@ public class NursingController {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "获取护理内容列表失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }

@@ -41,77 +41,7 @@ public class HealthMonitoringController {
     @Autowired
     private ResidentService residentService;
     
-    // 初始化居民数据，确保唐莹和李牛花的记录存在
-    @PostConstruct
-    public void initResidents() {
-        try {
-            System.out.println("=== 初始化居民数据 ===");
-            
-            // 先处理李牛花的居民记录
-            String checkLiSql = "SELECT COUNT(*) FROM residents WHERE id = 6";
-            Integer liCount = jdbcTemplate.queryForObject(checkLiSql, Integer.class);
-            
-            if (liCount == 0) {
-                // 创建李牛花记录 (resident_id = 6)，添加id_card字段
-                String insertLiSql = "INSERT INTO residents (id, name, gender, age, phone, id_card, emergency_contact, emergency_phone, entry_date, room_number, bed_number, status, create_time, update_time) VALUES (6, '李牛花', '女', 75, '13800138006', '110101195001011234', '李小花', '13900139006', NOW(), '301', '301-A', '入住', NOW(), NOW())";
-                jdbcTemplate.update(insertLiSql);
-                System.out.println("创建李牛花记录成功");
-            } else {
-                // 更新李牛花记录
-                String updateLiSql = "UPDATE residents SET name = '李牛花', gender = '女', age = 75, phone = '13800138006', id_card = '110101195001011234', emergency_contact = '李小花', emergency_phone = '13900139006', room_number = '301', bed_number = '301-A', status = '入住', update_time = NOW() WHERE id = 6";
-                jdbcTemplate.update(updateLiSql);
-                System.out.println("更新李牛花记录成功");
-            }
-            
-            // 处理唐莹的居民记录
-            String checkTangSql = "SELECT COUNT(*) FROM residents WHERE id = 7";
-            Integer tangCount = jdbcTemplate.queryForObject(checkTangSql, Integer.class);
-            
-            if (tangCount == 0) {
-                // 创建唐莹记录 (resident_id = 7)，添加id_card字段
-                String insertTangSql = "INSERT INTO residents (id, name, gender, age, phone, id_card, emergency_contact, emergency_phone, entry_date, room_number, bed_number, status, create_time, update_time) VALUES (7, '唐莹', '女', 70, '13800138007', '110101195501011235', '唐小明', '13900139007', NOW(), '302', '302-A', '入住', NOW(), NOW())";
-                jdbcTemplate.update(insertTangSql);
-                System.out.println("创建唐莹记录成功");
-            } else {
-                // 更新唐莹记录
-                String updateTangSql = "UPDATE residents SET name = '唐莹', gender = '女', age = 70, phone = '13800138007', id_card = '110101195501011235', emergency_contact = '唐小明', emergency_phone = '13900139007', room_number = '302', bed_number = '302-A', status = '入住', update_time = NOW() WHERE id = 7";
-                jdbcTemplate.update(updateTangSql);
-                System.out.println("更新唐莹记录成功");
-            }
-            
-            // 居民记录存在后，再初始化健康档案数据
-            initHealthRecords();
-            
-            System.out.println("=== 居民数据初始化完成 ===");
-        } catch (Exception e) {
-            e.printStackTrace();
-            System.err.println("居民数据初始化失败");
-        }
-    }
-    
-    // 初始化健康档案数据，确保李牛花和唐莹的健康档案记录存在
-    private void initHealthRecords() {
-        try {
-            System.out.println("=== 初始化健康档案数据 ===");
-            
-            // 使用INSERT INTO ... ON DUPLICATE KEY UPDATE语法，确保数据存在
-            
-            // 添加或更新李牛花的健康档案
-            String upsertLiSql = "INSERT INTO health_records (resident_id, resident_name, room_number, bed_number, medical_history, allergy_history, blood_type, height, weight, health_notes, update_time) VALUES (6, '李牛花', '302', '302-A', '脑梗后遗症，行动不便', '无过敏史', 'AB型', 165, 65, '需康复训练，预防复发', NOW()) ON DUPLICATE KEY UPDATE resident_name = '李牛花', room_number = '302', bed_number = '302-A', medical_history = '脑梗后遗症，行动不便', allergy_history = '无过敏史', blood_type = 'AB型', height = 165, weight = 65, health_notes = '需康复训练，预防复发', update_time = NOW()";
-            jdbcTemplate.update(upsertLiSql);
-            System.out.println("添加/更新李牛花健康档案记录成功");
-            
-            // 添加或更新唐莹的健康档案
-            String upsertTangSql = "INSERT INTO health_records (resident_id, resident_name, room_number, bed_number, medical_history, allergy_history, blood_type, height, weight, health_notes, update_time) VALUES (7, '唐莹', '401', '401-A', '无', '猫毛过敏', 'B型', 169, 46, '良好', NOW()) ON DUPLICATE KEY UPDATE resident_name = '唐莹', room_number = '401', bed_number = '401-A', medical_history = '无', allergy_history = '猫毛过敏', blood_type = 'B型', height = 169, weight = 46, health_notes = '良好', update_time = NOW()";
-            jdbcTemplate.update(upsertTangSql);
-            System.out.println("添加/更新唐莹健康档案记录成功");
-            
-            System.out.println("=== 健康档案数据初始化完成 ===");
-        } catch (Exception e) {
-            e.printStackTrace();
-            System.err.println("健康档案数据初始化失败");
-        }
-    }
+  
 
     // 1. 获取血氧记录 (修复：添加字段映射和模拟数据)
     @GetMapping("/blood-oxygen/{residentId}")
@@ -388,13 +318,15 @@ public class HealthMonitoringController {
             System.out.println("SQL: " + sql);
             List<Map<String, Object>> residents = jdbcTemplate.queryForList(sql);
             
-            // 如果数据库中没有数据，调用初始化方法并重新查询
+            // 如果数据库中没有数据，不再自动初始化
+            /*
             if (residents.isEmpty()) {
                 // 调用初始化方法添加居民数据
                 initResidents();
                 // 重新查询
                 residents = jdbcTemplate.queryForList(sql);
             }
+            */
 
             // 打印查询到的居民信息，便于调试
             for (Map<String, Object> resident : residents) {
@@ -417,9 +349,9 @@ public class HealthMonitoringController {
             System.out.println("=== 手动初始化居民数据 ===");
             
             // 手动执行居民数据初始化逻辑
-            initResidents();
+            // initResidents();
             
-            return success("居民数据初始化成功");
+            return success("居民数据初始化功能已禁用");
         } catch (Exception e) {
             e.printStackTrace();
             return error("居民数据初始化失败: " + e.getMessage());
@@ -1166,7 +1098,6 @@ public class HealthMonitoringController {
             result.put("data", formattedRecords);
             result.put("message", "获取健康档案信息成功");
         } catch (Exception e) {
-            e.printStackTrace();
             result.put("success", false);
             result.put("message", "获取健康档案信息失败：" + e.getMessage());
         }
@@ -1174,120 +1105,106 @@ public class HealthMonitoringController {
     }
     
     /**
-     * 获取所有居民健康档案列表
+     * 更新居民健康档案信息
      */
-    @GetMapping("/health-records")
-    public Map<String, Object> getAllHealthRecords() {
+    @PutMapping("/health-records/{residentId}")
+    public Map<String, Object> updateHealthRecord(@PathVariable("residentId") Integer residentId, @RequestBody Map<String, Object> healthData) {
         Map<String, Object> result = new HashMap<>();
         try {
-            System.out.println("=== 获取所有居民健康档案列表 ===");
+            System.out.println("=== 更新居民健康档案信息 ===");
+            System.out.println("residentId: " + residentId);
+            System.out.println("健康数据: " + healthData);
             
-            // 查询所有健康档案数据，包括李牛花和唐莹
-            String sql = "SELECT * FROM health_records";
-            System.out.println("SQL: " + sql);
-            List<Map<String, Object>> records = jdbcTemplate.queryForList(sql);
-            System.out.println("查询结果数量: " + records.size());
+            // 检查是否存在健康档案记录
+            String checkSql = "SELECT COUNT(*) FROM health_records WHERE resident_id = ?";
+            Integer count = jdbcTemplate.queryForObject(checkSql, Integer.class, residentId);
             
-            // 打印每条记录的详细信息，便于调试
-            for (Map<String, Object> record : records) {
-                System.out.println("健康档案记录: " + record);
-            }
-            
-            // 数据处理：将数据库字段名转换为前端需要的字段名
-            List<Map<String, Object>> formattedRecords = new ArrayList<>();
-            
-            for (Map<String, Object> record : records) {
-                Map<String, Object> formattedRecord = new HashMap<>();
+            if (count > 0) {
+                // 更新现有健康档案
+                String updateSql = "UPDATE health_records SET " +
+                                 "resident_name = ?, " +
+                                 "room_number = ?, " +
+                                 "bed_number = ?, " +
+                                 "medical_history = ?, " +
+                                 "allergy_history = ?, " +
+                                 "blood_type = ?, " +
+                                 "height = ?, " +
+                                 "weight = ?, " +
+                                 "health_notes = ?, " +
+                                 "update_time = NOW() " +
+                                 "WHERE resident_id = ?";
                 
-                // 转换字段名，确保与前端需求匹配
-                formattedRecord.put("id", record.get("id"));
-                formattedRecord.put("residentId", record.get("resident_id"));
-                formattedRecord.put("residentName", record.get("resident_name"));
-                formattedRecord.put("roomNumber", record.get("room_number"));
-                formattedRecord.put("bedNumber", record.get("bed_number"));
-                formattedRecord.put("medicalHistory", record.get("medical_history"));
-                formattedRecord.put("allergyHistory", record.get("allergy_history"));
-                formattedRecord.put("bloodType", record.get("blood_type"));
-                formattedRecord.put("height", record.get("height"));
-                formattedRecord.put("weight", record.get("weight"));
-                formattedRecord.put("healthNotes", record.get("health_notes"));
-                formattedRecord.put("updateTime", record.get("update_time"));
+                int rowsAffected = jdbcTemplate.update(updateSql, 
+                    healthData.get("residentName"),
+                    healthData.get("roomNumber"),
+                    healthData.get("bedNumber"),
+                    healthData.get("medicalHistory"),
+                    healthData.get("allergyHistory"),
+                    healthData.get("bloodType"),
+                    healthData.get("height"),
+                    healthData.get("weight"),
+                    healthData.get("healthNotes"),
+                    residentId
+                );
                 
-                formattedRecords.add(formattedRecord);
+                if (rowsAffected > 0) {
+                    result.put("success", true);
+                    result.put("message", "更新健康档案信息成功");
+                } else {
+                    result.put("success", false);
+                    result.put("message", "更新健康档案信息失败：未找到对应的健康档案记录");
+                }
+            } else {
+                // 创建新健康档案
+                String insertSql = "INSERT INTO health_records (" +
+                                 "resident_id, resident_name, room_number, bed_number, " +
+                                 "medical_history, allergy_history, blood_type, height, weight, " +
+                                 "health_notes, update_time" +
+                                 ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+                
+                int rowsAffected = jdbcTemplate.update(insertSql, 
+                    residentId,
+                    healthData.get("residentName"),
+                    healthData.get("roomNumber"),
+                    healthData.get("bedNumber"),
+                    healthData.get("medicalHistory"),
+                    healthData.get("allergyHistory"),
+                    healthData.get("bloodType"),
+                    healthData.get("height"),
+                    healthData.get("weight"),
+                    healthData.get("healthNotes")
+                );
+                
+                if (rowsAffected > 0) {
+                    result.put("success", true);
+                    result.put("message", "创建健康档案信息成功");
+                } else {
+                    result.put("success", false);
+                    result.put("message", "创建健康档案信息失败");
+                }
             }
-            
-            result.put("success", true);
-            result.put("data", formattedRecords);
-            result.put("message", "获取所有健康档案信息成功");
         } catch (Exception e) {
-            e.printStackTrace();
             result.put("success", false);
-            result.put("message", "获取所有健康档案信息失败：" + e.getMessage());
+            result.put("message", "更新健康档案信息失败：" + e.getMessage());
+            e.printStackTrace();
         }
         return result;
     }
     
-    /**
-     * 手动初始化健康档案数据
-     */
-    @GetMapping("/init-health-records")
-    public Map<String, Object> initHealthRecordsManually() {
-        Map<String, Object> result = new HashMap<>();
-        try {
-            System.out.println("=== 手动初始化健康档案数据 ===");
-            
-            // 直接添加或更新李牛花和唐莹的健康档案数据
-            // 使用INSERT INTO ... ON DUPLICATE KEY UPDATE语法，确保数据存在
-            
-            // 添加或更新李牛花的健康档案
-            String upsertLiSql = "INSERT INTO health_records (resident_id, resident_name, room_number, bed_number, medical_history, allergy_history, blood_type, height, weight, health_notes, update_time) VALUES (6, '李牛花', '302', '302-A', '脑梗后遗症，行动不便', '无过敏史', 'AB型', 165, 65, '需康复训练，预防复发', NOW()) ON DUPLICATE KEY UPDATE resident_name = '李牛花', room_number = '302', bed_number = '302-A', medical_history = '脑梗后遗症，行动不便', allergy_history = '无过敏史', blood_type = 'AB型', height = 165, weight = 65, health_notes = '需康复训练，预防复发', update_time = NOW()";
-            jdbcTemplate.update(upsertLiSql);
-            System.out.println("添加/更新李牛花健康档案记录成功");
-            
-            // 添加或更新唐莹的健康档案
-            String upsertTangSql = "INSERT INTO health_records (resident_id, resident_name, room_number, bed_number, medical_history, allergy_history, blood_type, height, weight, health_notes, update_time) VALUES (7, '唐莹', '401', '401-A', '无', '猫毛过敏', 'B型', 169, 46, '良好', NOW()) ON DUPLICATE KEY UPDATE resident_name = '唐莹', room_number = '401', bed_number = '401-A', medical_history = '无', allergy_history = '猫毛过敏', blood_type = 'B型', height = 169, weight = 46, health_notes = '良好', update_time = NOW()";
-            jdbcTemplate.update(upsertTangSql);
-            System.out.println("添加/更新唐莹健康档案记录成功");
-            
-            result.put("success", true);
-            result.put("message", "健康档案数据初始化成功");
-        } catch (Exception e) {
-            e.printStackTrace();
-            result.put("success", false);
-            result.put("message", "健康档案数据初始化失败：" + e.getMessage());
-        }
-        return result;
-    }
-    
-    // --- 辅助方法 ---
-    private void addAlert(List<Map<String, Object>> list, String level, String title, String value) {
-        Map<String, Object> map = new HashMap<>();
-        map.put("time", new SimpleDateFormat("HH:mm").format(new Date()));
-        map.put("level", level);
-        map.put("content", title);
-        map.put("value", value);
-        list.add(map);
-    }
-
+    // 通用成功返回方法
     private Map<String, Object> success(Object data) {
-        Map<String, Object> map = new HashMap<>();
-        map.put("success", true);
-        map.put("data", data);
-        map.put("message", "操作成功");
-        return map;
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", true);
+        result.put("data", data);
+        result.put("message", "操作成功");
+        return result;
     }
-
-    private Map<String, Object> result(boolean success) {
-        Map<String, Object> map = new HashMap<>();
-        map.put("success", success);
-        map.put("message", success ? "操作成功" : "操作失败");
-        return map;
-    }
-
-    private Map<String, Object> error(String msg) {
-        Map<String, Object> map = new HashMap<>();
-        map.put("success", false);
-        map.put("message", msg);
-        return map;
+    
+    // 通用错误返回方法
+    private Map<String, Object> error(String message) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", false);
+        result.put("message", message);
+        return result;
     }
 }

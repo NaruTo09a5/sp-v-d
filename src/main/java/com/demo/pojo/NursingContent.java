@@ -43,6 +43,7 @@ public class NursingContent implements Serializable {
     /**
      * 适用护理级别
      */
+    @TableField("applicable_level")
     private String applicableLevel;
 
     /**
@@ -53,6 +54,7 @@ public class NursingContent implements Serializable {
     /**
      * 护理时长（分钟）
      */
+    @TableField(exist = false)
     private Integer duration;
 
     /**
