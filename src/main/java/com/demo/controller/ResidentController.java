@@ -568,126 +568,134 @@ public class ResidentController {
                 }
                 
                 // 处理健康信息
-                // 查找现有的健康档案
-                LambdaQueryWrapper<HealthRecord> healthWrapper = new LambdaQueryWrapper<>();
-                healthWrapper.eq(HealthRecord::getResidentId, residentId);
-                HealthRecord existingHealthRecord = healthRecordService.getOne(healthWrapper);
-                
-                if (existingHealthRecord != null) {
-                    // 更新现有健康档案
-                    existingHealthRecord.setResidentName(resident.getName());
-                    existingHealthRecord.setRoomNumber(resident.getRoomNumber());
-                    existingHealthRecord.setBedNumber(resident.getBedNumber());
-                    
-                    // 为健康档案字段设置默认值，防止null值导致SQL异常
-                    existingHealthRecord.setMedicalHistory((String) data.getOrDefault("medicalHistory", ""));
-                    existingHealthRecord.setAllergyHistory((String) data.getOrDefault("allergyHistory", ""));
-                    existingHealthRecord.setBloodType((String) data.getOrDefault("bloodType", ""));
-                    
-                    // 处理身高和体重字段，支持字符串和数字类型
-                    Object heightObj = data.get("height");
-                    if (heightObj != null) {
-                        if (heightObj instanceof Double) {
-                            existingHealthRecord.setHeight((Double) heightObj);
-                        } else if (heightObj instanceof String) {
-                            try {
-                                existingHealthRecord.setHeight(Double.parseDouble((String) heightObj));
-                            } catch (NumberFormatException e) {
-                                existingHealthRecord.setHeight(0.0);
-                            }
-                        }
-                    } else {
-                        // 如果身高为null，保持原有值，不设置为0.0
+            // 查找现有的健康档案
+            LambdaQueryWrapper<HealthRecord> healthWrapper = new LambdaQueryWrapper<>();
+            healthWrapper.eq(HealthRecord::getResidentId, residentId);
+            HealthRecord existingHealthRecord = healthRecordService.getOne(healthWrapper);
+            
+            // 初始化健康信息变量，使用更合理的默认值
+            String medicalHistory = "";
+            String allergyHistory = "";
+            String bloodType = "";
+            Double height = 0.0;
+            Double weight = 0.0;
+            String healthNotes = "";
+            
+            // 首先从顶级字段获取健康信息（最兼容的方式）
+            medicalHistory = (String) data.getOrDefault("medicalHistory", "");
+            allergyHistory = (String) data.getOrDefault("allergyHistory", "");
+            bloodType = (String) data.getOrDefault("bloodType", "");
+            healthNotes = (String) data.getOrDefault("healthNotes", "");
+            
+            // 处理身高字段
+            Object heightObj = data.get("height");
+            if (heightObj != null) {
+                if (heightObj instanceof Number) {
+                    height = ((Number) heightObj).doubleValue();
+                } else if (heightObj instanceof String) {
+                    try {
+                        height = Double.parseDouble((String) heightObj);
+                    } catch (NumberFormatException e) {
+                        height = 0.0;
                     }
-                    
-                    Object weightObj = data.get("weight");
-                    if (weightObj != null) {
-                        if (weightObj instanceof Double) {
-                            existingHealthRecord.setWeight((Double) weightObj);
-                        } else if (weightObj instanceof String) {
-                            try {
-                                existingHealthRecord.setWeight(Double.parseDouble((String) weightObj));
-                            } catch (NumberFormatException e) {
-                                existingHealthRecord.setWeight(0.0);
-                            }
-                        }
-                    } else {
-                        // 如果体重为null，保持原有值，不设置为0.0
-                    }
-                    
-                    // 健康状况字段支持多种名称
-                    String healthNotes = (String) data.get("healthStatus");
-                    if (healthNotes == null) {
-                        healthNotes = (String) data.get("healthNotes");
-                    }
-                    if (healthNotes == null) {
-                        healthNotes = (String) data.get("健康状况");
-                    }
-                    existingHealthRecord.setHealthNotes(healthNotes != null ? healthNotes : "");
-                    existingHealthRecord.setUpdateTime(new Date());
-                    
-                    healthRecordService.updateById(existingHealthRecord);
-                } else {
-                    // 创建新健康档案
-                    HealthRecord healthRecord = new HealthRecord();
-                    healthRecord.setResidentId(resident.getId());
-                    healthRecord.setResidentName(resident.getName());
-                    healthRecord.setRoomNumber(resident.getRoomNumber());
-                    healthRecord.setBedNumber(resident.getBedNumber());
-                    
-                    // 为健康档案字段设置默认值，防止null值导致SQL异常
-                    healthRecord.setMedicalHistory((String) data.getOrDefault("medicalHistory", ""));
-                    healthRecord.setAllergyHistory((String) data.getOrDefault("allergyHistory", ""));
-                    healthRecord.setBloodType((String) data.getOrDefault("bloodType", ""));
-                    
-                    // 处理身高和体重字段，支持字符串和数字类型
-                    Object heightObj = data.get("height");
-                    if (heightObj != null) {
-                        if (heightObj instanceof Double) {
-                            healthRecord.setHeight((Double) heightObj);
-                        } else if (heightObj instanceof String) {
-                            try {
-                                healthRecord.setHeight(Double.parseDouble((String) heightObj));
-                            } catch (NumberFormatException e) {
-                                healthRecord.setHeight(0.0);
-                            }
-                        } else {
-                            healthRecord.setHeight(0.0);
-                        }
-                    } else {
-                        healthRecord.setHeight(0.0);
-                    }
-                    
-                    Object weightObj = data.get("weight");
-                    if (weightObj != null) {
-                        if (weightObj instanceof Double) {
-                            healthRecord.setWeight((Double) weightObj);
-                        } else if (weightObj instanceof String) {
-                            try {
-                                healthRecord.setWeight(Double.parseDouble((String) weightObj));
-                            } catch (NumberFormatException e) {
-                                healthRecord.setWeight(0.0);
-                            }
-                        } else {
-                            healthRecord.setWeight(0.0);
-                        }
-                    } else {
-                        healthRecord.setWeight(0.0);
-                    }
-                    
-                    // 健康状况字段支持多种名称
-                    String healthNotes = (String) data.get("healthStatus");
-                    if (healthNotes == null) {
-                        healthNotes = (String) data.get("healthNotes");
-                    }
-                    if (healthNotes == null) {
-                        healthNotes = (String) data.get("健康状况");
-                    }
-                    healthRecord.setHealthNotes(healthNotes != null ? healthNotes : "");
-                    healthRecord.setUpdateTime(new Date());
-                    
-                    healthRecordService.save(healthRecord);
                 }
+            }
+            
+            // 处理体重字段
+            Object weightObj = data.get("weight");
+            if (weightObj != null) {
+                if (weightObj instanceof Number) {
+                    weight = ((Number) weightObj).doubleValue();
+                } else if (weightObj instanceof String) {
+                    try {
+                        weight = Double.parseDouble((String) weightObj);
+                    } catch (NumberFormatException e) {
+                        weight = 0.0;
+                    }
+                }
+            }
+            
+            // 然后尝试从嵌套的healthRecord对象获取数据，覆盖之前的值
+            if (data.containsKey("healthRecord")) {
+                Map<String, Object> healthData = (Map<String, Object>) data.get("healthRecord");
+                
+                // 从嵌套对象获取值，覆盖顶级字段的值
+                if (healthData.containsKey("medicalHistory")) {
+                    medicalHistory = (String) healthData.getOrDefault("medicalHistory", medicalHistory);
+                }
+                if (healthData.containsKey("allergyHistory")) {
+                    allergyHistory = (String) healthData.getOrDefault("allergyHistory", allergyHistory);
+                }
+                if (healthData.containsKey("bloodType")) {
+                    bloodType = (String) healthData.getOrDefault("bloodType", bloodType);
+                }
+                if (healthData.containsKey("healthNotes")) {
+                    healthNotes = (String) healthData.getOrDefault("healthNotes", healthNotes);
+                }
+                
+                // 处理嵌套对象中的身高字段
+                Object nestedHeightObj = healthData.get("height");
+                if (nestedHeightObj != null) {
+                    if (nestedHeightObj instanceof Number) {
+                        height = ((Number) nestedHeightObj).doubleValue();
+                    } else if (nestedHeightObj instanceof String) {
+                        try {
+                            height = Double.parseDouble((String) nestedHeightObj);
+                        } catch (NumberFormatException e) {
+                            // 保留之前的值
+                        }
+                    }
+                }
+                
+                // 处理嵌套对象中的体重字段
+                Object nestedWeightObj = healthData.get("weight");
+                if (nestedWeightObj != null) {
+                    if (nestedWeightObj instanceof Number) {
+                        weight = ((Number) nestedWeightObj).doubleValue();
+                    } else if (nestedWeightObj instanceof String) {
+                        try {
+                            weight = Double.parseDouble((String) nestedWeightObj);
+                        } catch (NumberFormatException e) {
+                            // 保留之前的值
+                        }
+                    }
+                }
+            }
+            
+            if (existingHealthRecord != null) {
+                // 更新现有健康档案
+                existingHealthRecord.setResidentName(resident.getName());
+                existingHealthRecord.setRoomNumber(resident.getRoomNumber());
+                existingHealthRecord.setBedNumber(resident.getBedNumber());
+                
+                // 更新所有健康信息字段，确保不会遗漏
+                existingHealthRecord.setMedicalHistory(medicalHistory);
+                existingHealthRecord.setAllergyHistory(allergyHistory);
+                existingHealthRecord.setBloodType(bloodType);
+                existingHealthRecord.setHeight(height);
+                existingHealthRecord.setWeight(weight);
+                existingHealthRecord.setHealthNotes(healthNotes);
+                existingHealthRecord.setUpdateTime(new Date());
+                
+                healthRecordService.updateById(existingHealthRecord);
+            } else {
+                // 创建新健康档案
+                HealthRecord healthRecord = new HealthRecord();
+                healthRecord.setResidentId(resident.getId());
+                healthRecord.setResidentName(resident.getName());
+                healthRecord.setRoomNumber(resident.getRoomNumber());
+                healthRecord.setBedNumber(resident.getBedNumber());
+                
+                healthRecord.setMedicalHistory(medicalHistory);
+                healthRecord.setAllergyHistory(allergyHistory);
+                healthRecord.setBloodType(bloodType);
+                healthRecord.setHeight(height);
+                healthRecord.setWeight(weight);
+                healthRecord.setHealthNotes(healthNotes);
+                healthRecord.setUpdateTime(new Date());
+                
+                healthRecordService.save(healthRecord);
+            }
                 
                 result.put("message", "更新入住登记成功");
                 result.put("success", true);
