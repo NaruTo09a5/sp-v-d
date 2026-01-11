@@ -40,4 +40,11 @@ public interface ResidentService extends IService<Resident> {
      * @return 老人信息
      */
     Resident getByidCard(String idCard);
+    
+    /**
+     * 根据用户ID查询老人信息
+     * @param userId 用户ID
+     * @return 老人信息
+     */
+    Resident getByUserId(Long userId);
 }

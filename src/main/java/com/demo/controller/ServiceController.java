@@ -193,17 +193,18 @@ public class ServiceController {
     }
     
     /**
-     * 获取服务购买记录列表（支持分页、老人姓名和套餐级别搜索）
+     * 获取服务购买记录列表（支持分页、老人ID、老人姓名和套餐级别搜索）
      */
     @GetMapping("/purchase/records")
     public Map<String, Object> getPurchaseRecords(
             @RequestParam(name = "residentName", defaultValue = "") String residentName,
+            @RequestParam(name = "residentId", required = false) Integer residentId,
             @RequestParam(name = "serviceLevel", defaultValue = "") String serviceLevel,
             @RequestParam(name = "page", defaultValue = "1") Integer page,
             @RequestParam(name = "pageSize", defaultValue = "10") Integer pageSize) {
         Map<String, Object> result = new HashMap<>();
         try {
-            IPage<ServicePurchaseRecord> recordList = servicePurchaseRecordService.getPurchaseRecordList(residentName, serviceLevel, page, pageSize);
+            IPage<ServicePurchaseRecord> recordList = servicePurchaseRecordService.getPurchaseRecordList(residentName, residentId, serviceLevel, page, pageSize);
             
             // 处理购买记录，添加服务时长和状态计算
             List<Map<String, Object>> processedRecords = recordList.getRecords().stream().map(record -> {
@@ -318,6 +319,13 @@ public class ServiceController {
                 } else if (sid instanceof String) {
                     serviceId = Integer.parseInt((String) sid);
                 }
+            } else if (data.containsKey("serviceId")) { // 添加对serviceId字段的检查
+                Object sid = data.get("serviceId");
+                if (sid instanceof Integer) {
+                    serviceId = (Integer) sid;
+                } else if (sid instanceof String) {
+                    serviceId = Integer.parseInt((String) sid);
+                }
             }
             record.setServiceId(serviceId);
             System.out.println("设置serviceId: " + serviceId);
@@ -328,6 +336,8 @@ public class ServiceController {
                 serviceName = (String) data.get("service_name");
             } else if (data.containsKey("servicePackageName")) {
                 serviceName = (String) data.get("servicePackageName");
+            } else if (data.containsKey("serviceName")) { // 添加对serviceName字段的检查
+                serviceName = (String) data.get("serviceName");
             }
             record.setServiceName(serviceName);
             System.out.println("设置serviceName: " + serviceName);
@@ -363,10 +373,37 @@ public class ServiceController {
             record.setStatus(status);
             System.out.println("设置status: " + status);
             
-            // 其他必填字段
-            record.setRoomNumber("");
-            record.setBedNumber("");
-            record.setServiceLevel("");
+            // 房间号
+            String roomNumber = "";
+            if (data.containsKey("room_number")) {
+                roomNumber = (String) data.get("room_number");
+            } else if (data.containsKey("roomNumber")) {
+                roomNumber = (String) data.get("roomNumber");
+            }
+            record.setRoomNumber(roomNumber);
+            System.out.println("设置 roomNumber: " + roomNumber);
+            
+            // 床位号
+            String bedNumber = "";
+            if (data.containsKey("bed_number")) {
+                bedNumber = (String) data.get("bed_number");
+            } else if (data.containsKey("bedNumber")) {
+                bedNumber = (String) data.get("bedNumber");
+            }
+            record.setBedNumber(bedNumber);
+            System.out.println("设置 bedNumber: " + bedNumber);
+            
+            // 服务等级
+            String serviceLevel = "";
+            if (data.containsKey("service_level")) {
+                serviceLevel = (String) data.get("service_level");
+            } else if (data.containsKey("serviceLevel")) {
+                serviceLevel = (String) data.get("serviceLevel");
+            }
+            record.setServiceLevel(serviceLevel);
+            System.out.println("设置 serviceLevel: " + serviceLevel);
+            
+            // 其他字段
             record.setPurchaseDate(new Date());
             record.setExpireDate(new Date(System.currentTimeMillis() + 31L * 24 * 60 * 60 * 1000));
             record.setCreateTime(new Date());

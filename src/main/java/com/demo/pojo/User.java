@@ -23,9 +23,6 @@ public class User implements Serializable {
 
     private Integer status;
 
-    // 新增：真实姓名
-    private String name;
-
     @TableField("real_name")
     private String realName;
 

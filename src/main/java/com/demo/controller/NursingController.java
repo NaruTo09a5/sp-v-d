@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.demo.pojo.NursingContent;
 import com.demo.pojo.NursingLevel;
 import com.demo.pojo.NursingRecord;
+import com.demo.pojo.Result;
 import com.demo.service.NursingContentService;
 import com.demo.service.NursingLevelService;
 import com.demo.service.NursingRecordService;
@@ -749,17 +750,18 @@ public class NursingController {
     // ================== 护理记录管理 ==================
 
     /**
-     * 获取护理记录列表（支持分页、老人姓名和完成状态搜索）
+     * 获取护理记录列表（支持分页、老人ID、老人姓名和完成状态搜索）
      */
     @GetMapping({"/records", "/record/list"})
     public Map<String, Object> getNursingRecords(
+            @RequestParam(name = "residentId", required = false) Integer residentId,
             @RequestParam(name = "residentName", defaultValue = "") String residentName,
             @RequestParam(name = "completed", required = false) Integer completed,
             @RequestParam(name = "page", defaultValue = "1") Integer page,
             @RequestParam(name = "pageSize", defaultValue = "10") Integer pageSize) {
         Map<String, Object> result = new HashMap<>();
         try {
-            IPage<NursingRecord> nursingRecordList = nursingRecordService.getNursingRecordList(residentName, completed, page, pageSize);
+            IPage<NursingRecord> nursingRecordList = nursingRecordService.getNursingRecordList(residentId, residentName, completed, page, pageSize);
             
             Map<String, Object> data = new HashMap<>();
             data.put("list", nursingRecordList.getRecords());
@@ -774,6 +776,20 @@ public class NursingController {
             result.put("message", "获取护理记录列表失败：" + e.getMessage());
         }
         return result;
+    }
+
+    /**
+     * 获取护理记录列表（仅根据老人ID）
+     */
+    @GetMapping("/records")
+    public Result list (
+        @RequestParam  Long residentId,
+        @RequestParam  Integer page,
+        @RequestParam  Integer pageSize
+    ) {
+        return  Result.success(
+            nursingRecordService.pageByResidentId(residentId, page, pageSize)
+        );
     }
 
     /**

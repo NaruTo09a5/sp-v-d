@@ -33,8 +33,9 @@ public class DataInitializer implements ApplicationRunner {
             newAdmin.setPassword(passwordEncoder.encode("123456")); // 密码加密
             newAdmin.setRole("admin"); // 管理员角色
             newAdmin.setStatus(1); // 启用状态
-            newAdmin.setRealName("管理员");
-            newAdmin.setDeleted(0);
+            newAdmin.setCreatedAt(new Date());
+            newAdmin.setUpdatedAt(new Date());
+            newAdmin.setDeleted(0); // 设置默认删除状态为0
             
             userMapper.insert(newAdmin);
             System.out.println("默认管理员账号已创建: admin/123456");

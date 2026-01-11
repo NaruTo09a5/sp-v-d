@@ -94,4 +94,10 @@ public class Resident implements Serializable {
      * 更新时间
      */
     private Date updateTime;
+    
+    /**
+     * 用户ID
+     */
+    @TableField("user_id")
+    private Long userId;
 }

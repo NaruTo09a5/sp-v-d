@@ -178,4 +178,20 @@ public class ResidentServiceImpl extends ServiceImpl<ResidentMapper, Resident> i
         wrapper.eq(Resident::getIdCard, idCard);
         return this.getOne(wrapper);
     }
+    
+    /**
+     * 根据用户ID查询老人信息
+     * @param userId 用户ID
+     * @return 老人信息
+     */
+    @Override
+    public Resident getByUserId(Long userId) {
+        // 根据用户ID查询老人信息
+        // 这里需要根据实际的数据库表结构来实现
+        // 例如：如果residents表有user_id字段，可以直接查询
+        // 否则，需要通过其他方式关联
+        LambdaQueryWrapper<Resident> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Resident::getUserId, userId);
+        return this.getOne(wrapper);
+    }
 }

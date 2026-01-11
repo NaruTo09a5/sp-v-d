@@ -49,4 +49,16 @@ public class HealthRecordServiceImpl extends ServiceImpl<HealthRecordMapper, Hea
         wrapper.orderByAsc(HealthRecord::getId);
         return this.list(wrapper);
     }
+    
+    /**
+     * 根据老人ID获取健康档案
+     * @param residentId 老人ID
+     * @return 健康档案
+     */
+    @Override
+    public HealthRecord getByResidentId(Integer residentId) {
+        LambdaQueryWrapper<HealthRecord> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(HealthRecord::getResidentId, residentId);
+        return this.getOne(wrapper);
+    }
 }

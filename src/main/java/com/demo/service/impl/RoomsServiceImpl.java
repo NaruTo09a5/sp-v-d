@@ -197,6 +197,7 @@ public class RoomsServiceImpl extends ServiceImpl<RoomsMapper, Rooms> implements
     public List<Rooms> getAvailableRooms() {
         LambdaQueryWrapper<Rooms> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Rooms::getStatus, 0)  // 0表示空闲
+                .ne(Rooms::getStatus, 2)  // 2表示维修中，排除维修中的房间
                 .orderByAsc(Rooms::getId);
         return roomsMapper.selectList(wrapper);
     }

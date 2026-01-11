@@ -24,4 +24,11 @@ public interface HealthRecordService extends IService<HealthRecord> {
      * @return 健康档案列表
      */
     List<HealthRecord> getAll();
+    
+    /**
+     * 根据老人ID获取健康档案
+     * @param residentId 老人ID
+     * @return 健康档案
+     */
+    HealthRecord getByResidentId(Integer residentId);
 }

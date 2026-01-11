@@ -6,10 +6,12 @@ import com.demo.pojo.Resident;
 import com.demo.pojo.ResidentHistory;
 import com.demo.pojo.Bed;
 import com.demo.pojo.HealthRecord;
+import com.demo.pojo.User;
 import com.demo.service.ResidentService;
 import com.demo.service.ResidentHistoryService;
 import com.demo.service.BedService;
 import com.demo.service.HealthRecordService;
+import com.demo.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -77,6 +79,9 @@ public class ResidentController {
     
     @Autowired
     private HealthRecordService healthRecordService;
+    
+    @Autowired
+    private UserService userService;
 
     /**
      * 获取入住登记列表（支持分页、姓名和身份证号搜索）
@@ -866,6 +871,71 @@ public class ResidentController {
             result.put("success", false);
             result.put("message", "获取老人信息失败：" + e.getMessage());
         }
+        return result;
+    }
+    
+    /**
+     * 获取老人详细信息
+     */
+    @GetMapping("/info")
+    public Map<String, Object> getResidentInfo(@RequestParam(value = "phone", required = false) String phone,
+                                               @RequestParam(value = "userId", required = false) Long userId) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            // 根据手机号或用户ID查询老人信息
+            Resident resident = null;
+            if (phone != null) {
+                // 直接根据手机号查询老人信息，这是最直接的方式
+                LambdaQueryWrapper<Resident> wrapper = new LambdaQueryWrapper<>();
+                wrapper.eq(Resident::getPhone, phone);
+                resident = residentService.getOne(wrapper);
+            } else if (userId != null) {
+                // 根据用户ID查询老人信息（保留原逻辑）
+                resident = residentService.getByUserId(userId);
+            }
+            
+            if (resident != null) {
+                // 查询健康档案
+                HealthRecord healthRecord = healthRecordService.getByResidentId(resident.getId());
+                
+                // 构建返回数据
+                Map<String, Object> data = new HashMap<>();
+                data.put("id", resident.getId()); // 添加id字段
+                data.put("name", resident.getName());
+                data.put("idCard", resident.getIdCard());
+                data.put("gender", resident.getGender());
+                data.put("age", resident.getAge());
+                data.put("phone", resident.getPhone());
+                data.put("emergencyContact", resident.getEmergencyContact());
+                data.put("emergencyPhone", resident.getEmergencyPhone());
+                data.put("entryDate", resident.getEntryDate());
+                data.put("roomNumber", resident.getRoomNumber());
+                data.put("bedNumber", resident.getBedNumber());
+                
+                if (healthRecord != null) {
+                    data.put("height", healthRecord.getHeight());
+                    data.put("weight", healthRecord.getWeight());
+                    data.put("bloodType", healthRecord.getBloodType());
+                    data.put("medicalHistory", healthRecord.getMedicalHistory());
+                    data.put("allergyHistory", healthRecord.getAllergyHistory());
+                    data.put("healthStatus", healthRecord.getHealthNotes());
+                }
+                
+                result.put("success", true);
+                result.put("data", data);
+                result.put("message", "获取老人信息成功");
+            } else {
+                result.put("success", false);
+                result.put("code", "404");
+                result.put("message", "老人信息不存在");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("code", "500");
+            result.put("message", "获取老人信息失败：" + e.getMessage());
+        }
+        
         return result;
     }
 }
